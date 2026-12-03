@@ -357,7 +357,7 @@ export const searchPlaces: SearchPlace[] = [
   {
     state: "DE",
     city: "Newark",
-    names: ["newark delaware"]
+    names: ["newark", "newark delaware"]
   },
   city("MD", "Baltimore", "Baltimore City", ["bmore", "baltimore city", "baltimore county"]),
   city("MD", "Annapolis", "Anne Arundel", ["anne arundel", "anne arundel county"]),

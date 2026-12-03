@@ -51,11 +51,6 @@ for (const place of searchPlaces) {
   }
 }
 
-for (const [phrase, list] of exactPlaces) {
-  const states = new Set(list.map((item) => item.state));
-  if (states.size > 1) exactPlaces.delete(phrase);
-}
-
 const phrasesByLength = [...exactPlaces.keys()].sort((a, b) => b.length - a.length);
 
 function editDistance(left: string, right: string, max: number) {
@@ -88,29 +83,6 @@ function uniquePlace(list: IndexedPlace[] | undefined) {
   return list[0];
 }
 
-function fuzzyPlace(token: string) {
-  const limit = fuzzyLimit(token);
-  if (!limit) return null;
-  let best: IndexedPlace | null = null;
-  let bestDistance = limit + 1;
-  let ties = 0;
-  for (const [phrase, list] of exactPlaces) {
-    if (phrase.includes(" ") || Math.abs(phrase.length - token.length) > limit) continue;
-    const distance = editDistance(token, phrase, limit);
-    if (distance > limit || distance === 0) continue;
-    const place = uniquePlace(list);
-    if (!place) continue;
-    if (distance < bestDistance) {
-      best = place;
-      bestDistance = distance;
-      ties = 1;
-    } else if (distance === bestDistance && place.state !== best?.state) {
-      ties += 1;
-    }
-  }
-  return ties === 1 ? best : null;
-}
-
 function toResolved(place: SearchPlace, phrase: string): ResolvedPlace {
   const stateName = stateNameByCode[place.state] ?? place.state;
   const label = place.city ? `${place.city}, ${stateName}` : place.county ? `${place.county}, ${stateName}` : stateName;
@@ -123,24 +95,41 @@ export function interpretSearch(query: string): SearchInterpretation {
   const tokens = normalized.split(" ").filter(Boolean);
   if (!tokens.length) return { query: "", tokens: [], place: null, contentTokens: [] };
 
-  let matchedPhrase = "";
-  let matched: IndexedPlace | null = null;
-  for (let size = Math.min(tokens.length, 4); size >= 1 && !matched; size -= 1) {
+  // Resolve exact names only. A small spelling distance can also be a different
+  // real city (Portland/Cortland), so it must not silently select a state.
+  const candidates: { place: IndexedPlace; start: number; size: number }[] = [];
+  for (let size = Math.min(tokens.length, 4); size >= 1; size -= 1) {
     for (let start = 0; start <= tokens.length - size; start += 1) {
       const phrase = tokens.slice(start, start + size).join(" ");
-      const exact = uniquePlace(exactPlaces.get(phrase));
-      const place = exact ?? (size === 1 ? fuzzyPlace(phrase) : null);
-      if (!place) continue;
-      if (!matched || phrase.length > matchedPhrase.length) {
-        matched = place;
-        matchedPhrase = phrase;
+      for (const place of exactPlaces.get(phrase) ?? []) {
+        candidates.push({ place, start, size });
       }
     }
   }
 
+  // A state outside a longer city/county name is an explicit qualifier.
+  // This keeps "Delaware County" in PA and "New York City" in NY.
+  const qualifier = candidates.find((candidate) =>
+    !candidate.place.city && !candidate.place.county &&
+    !candidates.some((other) =>
+      (other.place.city || other.place.county) && other.size > candidate.size &&
+      other.start <= candidate.start && other.start + other.size >= candidate.start + candidate.size
+    )
+  );
+  const eligible = candidates.filter((candidate) => !qualifier || candidate.place.state === qualifier.place.state);
+  const local = eligible.filter((candidate) => candidate.place.city || candidate.place.county);
+  const pool = local.length ? local : eligible;
+  const longest = pool[0]?.size;
+  const best = pool.filter((candidate) => candidate.size === longest);
+  const matched = uniquePlace(best.map((candidate) => candidate.place));
+  const selected = best.find((candidate) => candidate.place === matched);
+  const consumed = new Set<number>();
+  for (const span of [selected, qualifier]) {
+    if (span) for (let i = span.start; i < span.start + span.size; i += 1) consumed.add(i);
+  }
+  const matchedPhrase = selected ? tokens.slice(selected.start, selected.start + selected.size).join(" ") : "";
   const place = matched ? toResolved(matched, matchedPhrase) : null;
-  const consumed = new Set(matchedPhrase.split(" ").filter(Boolean));
-  const contentTokens = tokens.filter((token) => !consumed.has(token));
+  const contentTokens = tokens.filter((_, index) => !consumed.has(index));
   return { query: normalized, tokens, place, contentTokens };
 }
 

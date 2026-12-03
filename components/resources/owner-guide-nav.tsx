@@ -38,7 +38,7 @@ export function OwnerGuideNav({ states, stateChoice }: { states: { code: string;
   useEffect(() => {
     const handle = window.setTimeout(() => {
       if (draft === query) return;
-      router.push(ownerGuideHref(state, tab, draft, { explicitAll: state === ALL && keepExplicitAll }), { scroll: false });
+      router.replace(ownerGuideHref(state, tab, draft, { explicitAll: state === ALL && keepExplicitAll }), { scroll: false });
     }, 300);
     return () => window.clearTimeout(handle);
   }, [draft, keepExplicitAll, query, router, state, tab]);

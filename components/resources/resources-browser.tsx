@@ -131,7 +131,7 @@ export function ResourcesBrowser({ stateChoice }: { stateChoice: ResourceStateCh
   useEffect(() => {
     const handle = window.setTimeout(() => {
       if (draft === query) return;
-      router.push(resourcesHref(state, category, draft, state === ALL && keepExplicitAll), { scroll: false });
+      router.replace(resourcesHref(state, category, draft, state === ALL && keepExplicitAll), { scroll: false });
     }, 300);
     return () => window.clearTimeout(handle);
   }, [category, draft, keepExplicitAll, query, router, state]);

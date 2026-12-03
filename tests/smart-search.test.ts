@@ -8,7 +8,7 @@ assert.equal(philadelphia.place?.city, "Philadelphia");
 assert.equal(philadelphia.place?.county, "Philadelphia County");
 
 assert.equal(interpretSearch("Philly").place?.city, "Philadelphia");
-assert.equal(interpretSearch("philadelpha").place?.city, "Philadelphia");
+assert.equal(interpretSearch("philadelpha").place, null);
 assert.equal(interpretSearch("Pgh").place?.city, "Pittsburgh");
 assert.equal(interpretSearch("Hbg").place?.city, "Harrisburg");
 assert.equal(interpretSearch("NYC").place?.state, "NY");
@@ -28,6 +28,7 @@ assert.ok(sepia >= 0 && genericPa >= 0 && sepia < genericPa);
 
 const phillyTypo = filterResources(resourceCatalog, { state: "all", category: "all", query: "Philadelpha" });
 assert.ok(phillyTypo.some((entry) => entry.state === "PA"));
+assert.ok(phillyTypo.every((entry) => /philadelphia/i.test(`${entry.title} ${entry.description} ${entry.area}`)));
 
 const scholarship = filterResources(resourceCatalog, { state: "all", category: "funding", query: "lancaster scholarship" });
 assert.ok(scholarship.some((entry) => entry.title.includes("Lancaster")));
@@ -47,3 +48,23 @@ assert.ok(filterResources(resourceCatalog, { state: "all", category: "funding", 
 assert.ok(filterResources(resourceCatalog, { state: "PA", category: "funding", query: "Pennsylvania" }).some((entry) => entry.slug === "pa-bridge-to-recovery-housing"));
 assert.ok(filterResources(resourceCatalog, { state: "all", category: "funding", query: "rent help" }).some((entry) => entry.slug === "pa-bridge-to-recovery-housing"));
 assert.ok(filterResources(resourceCatalog, { state: "all", category: "funding", query: "scholarship" }).some((entry) => entry.title === "PA Bridge to Recovery Housing"));
+
+// Unknown cities must never silently turn into another location.
+assert.equal(interpretSearch("Portland").place, null);
+assert.equal(interpretSearch("Newark").place, null);
+for (const [query, state] of [["Newark DE", "DE"], ["Newark NJ", "NJ"], ["Newark Delaware", "DE"]]) {
+  const search = interpretSearch(query);
+  assert.equal(search.place?.city, "Newark");
+  assert.equal(search.place?.state, state);
+  assert.deepEqual(search.contentTokens, []);
+}
+for (const query of ["Boston MA", "Boston, Massachusetts", "MA Boston"]) {
+  assert.equal(interpretSearch(query).place?.city, "Boston");
+  assert.deepEqual(interpretSearch(query).contentTokens, []);
+  const results = filterResources(resourceCatalog, { state: "all", category: "all", query });
+  const plain = filterResources(resourceCatalog, { state: "all", category: "all", query: "Boston" });
+  assert.deepEqual(results.map((entry) => entry.id).sort(), plain.map((entry) => entry.id).sort());
+}
+assert.deepEqual(interpretSearch("food Boston MA").contentTokens, ["food"]);
+assert.equal(interpretSearch("Boston NJ").place?.state, "NJ");
+assert.deepEqual(interpretSearch("Boston NJ").contentTokens, ["boston"]);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Check } from "lucide-react";
 import { MarketingHeader } from "@/components/marketing-header";
 import { PricingPlansToggle, type PricingAudience, type PricingPlan } from "@/components/pricing-plans-toggle";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -165,13 +166,46 @@ export default async function PricingPage({
           providerPlans={providerPlans}
         />
 
-        <section className="shell py-12">
-          <h2 className="text-3xl font-semibold">Virtual-only Continued Care</h2>
-          <p className="mt-3">One subscription per organization. Choose the tier that covers your combined states, program profiles, and team. A free claimed listing is also available.</p>
-          <div className="mt-6 grid gap-5 md:grid-cols-3">
+        <section className="shell py-16 sm:py-20" id="virtual-care">
+          <p className="ac-public-kicker">For virtual care programs</p>
+          <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-[#17212b] sm:text-4xl">Virtual-only Continued Care</h2>
+          <p className="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">One subscription per organization. Choose the tier that covers your combined states, program profiles, and team. A free claimed listing is also available.</p>
+          <div className="mt-10 grid gap-5 lg:grid-cols-3">
             {(["virtual_basic", "virtual_growth", "virtual_network"] as const).map((key) => {
               const plan = aftercarePlans[key];
-              return <div className="rounded-xl border border-black/10 bg-white p-6" key={key}><h3 className="text-xl font-semibold">{plan.label}</h3><p className="mt-3 text-2xl">${plan.monthlyPrice}/month</p><p>${plan.monthlyPrice * 10}/year — two months free</p><p className="mt-4">{key === "virtual_basic" ? "1 state" : key === "virtual_growth" ? "Multiple states, short of nationwide" : "Nationwide (50 states + DC)"}</p><p>{formatLimit(plan.profiles, "profile")} · {formatLimit(plan.managers, "manager")}</p><p className="mt-4">Direct referrals, messaging, referral tracking, analytics, 12 photos per profile, and verification eligibility after review.</p><div className="mt-4"><ButtonLink href={dashboardAppUrl("/sign-up")}>Get started</ButtonLink></div></div>;
+              const features = [
+                key === "virtual_basic" ? "1 state" : key === "virtual_growth" ? "Multiple states, short of nationwide" : "Nationwide (50 states + DC)",
+                `${formatLimit(plan.profiles, "profile")} · ${formatLimit(plan.managers, "manager")}`,
+                "Direct referrals and messaging",
+                "Referral tracking and analytics",
+                "12 photos per profile",
+                "Verification eligibility after review"
+              ];
+              return (
+                <article className="flex h-full flex-col rounded-xl border border-black/10 bg-white p-6 sm:p-7" key={key}>
+                  <h3 className="text-xl font-semibold text-[#17212b]">{plan.label}</h3>
+                  <div className="mt-5 flex items-end gap-1 text-[#17212b]">
+                    <span className="pb-1 text-lg font-semibold">$</span>
+                    <span className="text-5xl font-semibold tracking-[-0.05em]">{plan.monthlyPrice}</span>
+                    <span className="pb-1 text-sm text-muted-foreground">/month</span>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">${plan.monthlyPrice * 10}/year — two months free</p>
+                  <div className="mt-5 border-t border-border pt-5">
+                    <p className="text-sm font-semibold text-[#17212b]">What’s included</p>
+                    <ul className="mt-4 space-y-3">
+                      {features.map((feature) => (
+                        <li className="flex gap-3 text-sm leading-5 text-[#344050]" key={feature}>
+                          <Check aria-hidden="true" className="mt-0.5 shrink-0 text-primary" size={17} strokeWidth={2.5} />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="mt-auto pt-7">
+                    <ButtonLink href={dashboardAppUrl("/sign-up")}>Get started</ButtonLink>
+                  </div>
+                </article>
+              );
             })}
           </div>
         </section>

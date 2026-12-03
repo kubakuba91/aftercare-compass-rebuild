@@ -10,7 +10,7 @@ const menuLinkClass = "focus-ring ac-nav-menu-link";
 
 export function MarketingHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur-md">
+    <header className="ac-marketing-header sticky top-0 z-40 border-b border-border">
       <div className="shell flex min-h-20 py-3 items-center justify-between gap-6">
         <Link className="focus-ring shrink-0 rounded-md" href={publicAppUrl("/")} aria-label="Aftercare Compass home">
           <Image

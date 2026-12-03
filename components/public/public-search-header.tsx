@@ -321,8 +321,8 @@ export function PublicSearchHeader({
         </form>
         <Link
           className={cn(
-            "focus-ring hidden xl:inline-flex h-14 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-sm font-semibold",
-            isSignedIn ? "w-14" : "min-w-28 whitespace-nowrap px-4"
+            "focus-ring hidden xl:inline-flex h-14 shrink-0 items-center justify-center text-sm font-semibold",
+            isSignedIn ? "w-14 rounded-lg border border-border px-3" : "ac-button ac-button--primary min-w-28 whitespace-nowrap px-4"
           )}
           href={dashboardAppUrl(isSignedIn ? "/auth/complete" : "/sign-in")}
         >
@@ -332,7 +332,7 @@ export function PublicSearchHeader({
               <span className="sr-only">Account</span>
             </>
           ) : (
-            "Join or Login"
+            "Join or log in"
           )}
         </Link>
       </div>

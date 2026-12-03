@@ -142,7 +142,7 @@ export default async function HomePage() {
             sizes="48vw"
             src="/images/aftercare-community-hero.webp"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f3ef] via-[#f4f3ef]/88 to-[#f4f3ef]/20" />
+          <div className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-[#f4f3ef] to-transparent" />
         </div>
         <div className="shell relative py-16 sm:py-20 lg:py-28">
           <div className="max-w-xl lg:max-w-2xl">

@@ -882,3 +882,6 @@ details[open] > .ac-nav-menu-link {
 /* Navigation stays still while hovering, unlike elevated action buttons. */
 a.ac-nav-link.focus-ring:hover,
 a.ac-nav-menu-link.focus-ring:hover { transform: none; }
+
+/* Full-width background for public listing detail pages. */
+.ac-public-page-background { background: #f4f3ef; }

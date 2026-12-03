@@ -478,7 +478,8 @@ export default async function PublicProfilePage({
         }
         isSignedIn={Boolean(appUser)}
       />
-      <main className="shell ac-profile-page py-8">
+      <main className="ac-public-page-background">
+      <div className="shell ac-profile-page py-8">
         <div className="mb-5">
           <BackLink href="/search">
             Back to search
@@ -725,6 +726,7 @@ export default async function PublicProfilePage({
         ) : (
           <ContactForm leadStatus={query.lead} profile={profile} />
         )}
+      </div>
       </div>
       </main>
     </>

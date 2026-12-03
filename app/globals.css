@@ -23,7 +23,7 @@
   --heading: #171717;
   --accent: #10195e;
   --accent-foreground: oklch(99.11% 0 0);
-  --background: oklch(97.02% 0.0015 253.83);
+  --background: #f4f3ef;
   --border: oklch(90% 0.0015 253.83);
   --danger: oklch(65.32% 0.2335 25.74);
   --danger-foreground: oklch(99.11% 0 0);
@@ -884,4 +884,7 @@ a.ac-nav-link.focus-ring:hover,
 a.ac-nav-menu-link.focus-ring:hover { transform: none; }
 
 /* Full-width background for public listing detail pages. */
-.ac-public-page-background { background: #f4f3ef; }
+.ac-public-page-background { background: var(--background); }
+
+/* Match the public navigation bar to the warm homepage background. */
+.ac-marketing-header { background: var(--background); }

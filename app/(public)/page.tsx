@@ -142,7 +142,7 @@ export default async function HomePage() {
             sizes="48vw"
             src="/images/aftercare-community-hero.webp"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f3ef] via-[#f4f3ef]/88 to-[#f4f3ef]/20" />
+          <div className="absolute inset-y-0 left-0 w-1/2 bg-[linear-gradient(to_right,#f4f3ef_0%,rgb(244_243_239/0.95)_15%,rgb(244_243_239/0.8)_30%,rgb(244_243_239/0.5)_50%,rgb(244_243_239/0.2)_70%,rgb(244_243_239/0.05)_85%,rgb(244_243_239/0)_100%)]" />
         </div>
         <div className="shell relative py-16 sm:py-20 lg:py-28">
           <div className="max-w-xl lg:max-w-2xl">
@@ -155,9 +155,6 @@ export default async function HomePage() {
               Find real-time availability for sober living and continued care programs—in minutes, not hours.
             </p>
             <HeroSearchForm />
-            <p className="mt-5 max-w-lg text-sm leading-6 text-[#5c6b7a]">
-              A placement assistant is coming to search. Until that update is ready, this search works the same way it does today.
-            </p>
           </div>
         </div>
       </section>
@@ -189,19 +186,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="border-y border-border bg-[#f4f3ef]" aria-label="How listings work">
+      <section className="border-y border-border bg-[#f4f3ef]" aria-label="How to find and refer to a program">
         <ul className="shell grid gap-8 py-12 md:grid-cols-3 md:py-14">
           <li>
-            <p className="text-base font-semibold text-[#17212b]">Availability is what the program posted.</p>
-            <p className="mt-2 text-sm leading-6 text-[#5c6b7a]">Confirm space with the program. Aftercare Compass does not hold beds.</p>
+            <p className="text-base font-semibold text-[#17212b]">Find the right program</p>
+            <p className="mt-2 text-sm leading-6 text-[#5c6b7a]">Search sober living and continued care by location, services, and the needs of the person you’re helping.</p>
           </li>
           <li>
-            <p className="text-base font-semibold text-[#17212b]">Referrals leave out client identifiers.</p>
-            <p className="mt-2 text-sm leading-6 text-[#5c6b7a]">A signed-in referrer sends a de-identified referral. The program tracks it from its dashboard.</p>
+            <p className="text-base font-semibold text-[#17212b]">Check availability</p>
+            <p className="mt-2 text-sm leading-6 text-[#5c6b7a]">See the latest availability shared by each program, then contact the team to confirm an opening.</p>
           </li>
           <li>
-            <p className="text-base font-semibold text-[#17212b]">Listings are not ordered by ad spend.</p>
-            <p className="mt-2 text-sm leading-6 text-[#5c6b7a]">A program is not placed above another because it bought a larger promotion.</p>
+            <p className="text-base font-semibold text-[#17212b]">Send and track referrals</p>
+            <p className="mt-2 text-sm leading-6 text-[#5c6b7a]">Sign in to send a referral without client names or identifying details, and follow its status from your dashboard.</p>
           </li>
         </ul>
       </section>

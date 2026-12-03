@@ -19,7 +19,7 @@ export function HeroSearchForm() {
         <label className="ac-hero-search-field">
           <MapPin aria-hidden="true" size={22} />
           <span className="sr-only">Search by city, state, or program name</span>
-          <input className="!min-h-8 !border-0 !bg-transparent !p-0 !text-base !shadow-none" name="q" placeholder="City, state, or program name" />
+          <input className="!min-h-8 !border-0 !bg-transparent !p-0 !text-base" name="q" placeholder="City, state, or program name" />
         </label>
         <button className="focus-ring ac-button ac-button--primary" type="submit">Search</button>
       </div>

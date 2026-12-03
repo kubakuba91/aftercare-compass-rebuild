@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Check } from "lucide-react";
-import { quietTabClass } from "@/components/public/quiet-tab";
 import { ButtonLink } from "@/components/ui/button-link";
 import { cn } from "@/lib/utils";
 
@@ -83,11 +82,15 @@ export function PricingPlansToggle({
   caseManagerPlans: PricingPlan[];
   initialAudience: PricingAudience;
 }) {
+  const providerTab = useRef<HTMLButtonElement>(null);
+  const caseManagerTab = useRef<HTMLButtonElement>(null);
   const [audience, setAudience] = useState<PricingAudience>(initialAudience);
 
   useEffect(() => {
     const syncAudienceWithHash = () => {
-      setAudience(window.location.hash === "#case-managers" ? "case-managers" : "providers");
+      const url = new URL(window.location.href);
+      const requested = url.hash.slice(1) || url.searchParams.get("audience");
+      if (requested === "providers" || requested === "case-managers") setAudience(requested);
     };
 
     syncAudienceWithHash();
@@ -103,6 +106,14 @@ export function PricingPlansToggle({
     window.history.replaceState(null, "", url);
   }
 
+  function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? "providers" : event.key === "End" ? "case-managers" : audience === "providers" ? "case-managers" : "providers";
+    selectAudience(next);
+    (next === "providers" ? providerTab : caseManagerTab).current?.focus();
+  }
+
   const showingProviders = audience === "providers";
 
   return (
@@ -111,23 +122,43 @@ export function PricingPlansToggle({
       <span className="absolute top-0 scroll-mt-24" id="case-managers" />
       <div className="shell">
         <div className="flex justify-center">
-          <div className="inline-flex gap-8 border-b border-border" role="tablist" aria-label="Pricing audience">
+          <div className="inline-grid grid-cols-2 rounded-2xl border border-border bg-white p-1.5 shadow-sm" role="tablist" aria-label="Pricing audience" onKeyDown={onTabKeyDown}>
             <button
               aria-controls="pricing-table"
+              id="pricing-providers-tab"
+              ref={providerTab}
+              tabIndex={showingProviders ? 0 : -1}
               aria-selected={showingProviders}
-              className={quietTabClass(showingProviders)}
+              className={cn(
+                "focus-ring rounded-xl px-3 py-3 text-sm font-semibold transition-colors sm:px-8",
+                showingProviders ? "shadow-sm" : "hover:bg-[#f4f8ff]"
+              )}
               onClick={() => selectAudience("providers")}
               role="tab"
+              style={{
+                backgroundColor: showingProviders ? "#10195e" : "#ffffff",
+                color: showingProviders ? "#ffffff" : "#17212b"
+              }}
               type="button"
             >
               Provider plans
             </button>
             <button
               aria-controls="pricing-table"
+              id="pricing-case-managers-tab"
+              ref={caseManagerTab}
+              tabIndex={showingProviders ? -1 : 0}
               aria-selected={!showingProviders}
-              className={quietTabClass(!showingProviders)}
+              className={cn(
+                "focus-ring rounded-xl px-3 py-3 text-sm font-semibold transition-colors sm:px-8",
+                !showingProviders ? "shadow-sm" : "hover:bg-[#f4f8ff]"
+              )}
               onClick={() => selectAudience("case-managers")}
               role="tab"
+              style={{
+                backgroundColor: !showingProviders ? "#10195e" : "#ffffff",
+                color: !showingProviders ? "#ffffff" : "#17212b"
+              }}
               type="button"
             >
               Case manager plans
@@ -135,7 +166,7 @@ export function PricingPlansToggle({
           </div>
         </div>
 
-        <div className="mt-12" id="pricing-table" role="tabpanel">
+        <div className="mt-12" id="pricing-table" role="tabpanel" aria-labelledby={showingProviders ? "pricing-providers-tab" : "pricing-case-managers-tab"}>
           <div className="mb-10 max-w-3xl">
             <p className="ac-public-kicker">
               {showingProviders ? "For recovery programs" : "For care coordination teams"}

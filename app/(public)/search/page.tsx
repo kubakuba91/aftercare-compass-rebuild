@@ -1,3 +1,4 @@
+import { populationLabels, populationFilterValues } from "@/lib/population-labels";
 import { ContactProgramDialog } from "@/components/public/contact-program-dialog";
 import { removeSearchFilterHref } from "@/lib/search-filter-chips";
 import { parseSearchLocation, searchLocationWhere, removeSearchStateHref } from "@/lib/search-location";
@@ -174,8 +175,8 @@ export default async function SearchPage({
   ]);
   const searchFilterByKey = new Map(searchFilterSettings.map((setting) => [setting.key, setting]));
   const populationSetting = searchFilterByKey.get("population");
-  const selectedPopulations = valuesFromQuery(query.population).filter((value) =>
-    profileOptions.populationServed.includes(value)
+  const selectedPopulations = populationLabels(valuesFromQuery(query.population)).filter((value) =>
+    populationLabels(profileOptions.populationServed).includes(value)
   );
   const population = populationSetting
     ? populationSetting.selectionMode === "multiple" ? selectedPopulations : selectedPopulations.slice(0, 1)
@@ -268,7 +269,7 @@ export default async function SearchPage({
   }
 
   if (population.length) {
-    andFilters.push({ populationServedOptions: { hasSome: population } });
+    andFilters.push({ populationServedOptions: { hasSome: populationFilterValues(population, profileOptions.populationServed) } });
   }
 
   if (specialty.length) {
@@ -533,7 +534,7 @@ export default async function SearchPage({
             profiles.map((profile, index) => {
               const offerings = compactItems(
                 [
-                  ...profile.populationServedOptions,
+                  ...populationLabels(profile.populationServedOptions),
                   ...profile.specialtyPopulations,
                   ...profile.certificationsHeld,
                   ...(profile.type === ProfileType.sober_living ? [] : profile.accreditations),

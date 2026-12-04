@@ -1,5 +1,6 @@
 "use client";
 
+import { populationLabel } from "@/lib/population-labels";
 import { useEffect, useMemo, useState } from "react";
 import {
   canonicalPopulationBedFields,
@@ -60,7 +61,7 @@ export function PopulationBedFields({
 
             return (
               <div key={population} className="ac-panel-card p-4">
-                <p className="font-semibold">{population}</p>
+                <p className="font-semibold">{populationLabel(population)}</p>
                 <div className="mt-3 grid gap-3">
                   <label className={labelClassName()}>
                     Total beds

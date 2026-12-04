@@ -1,3 +1,5 @@
+import { populationLabels } from "@/lib/population-labels";
+
 type PopulationBedProfile = {
   populationServedOptions: string[];
   bedsMen: number | null;
@@ -14,7 +16,7 @@ function shouldShowPopulationBed(
   total: number | null,
   available: number | null
 ) {
-  const isServed = servedPopulations.length ? servedPopulations.includes(population) : true;
+  const isServed = servedPopulations.length ? populationLabels(servedPopulations).includes(population) : true;
   const hasConfiguredBeds = (total ?? 0) > 0 || (available ?? 0) > 0;
 
   return isServed && hasConfiguredBeds;

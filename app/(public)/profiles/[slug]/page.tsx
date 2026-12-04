@@ -1,3 +1,4 @@
+import { populationLabels } from "@/lib/population-labels";
 import type { Metadata } from "next";
 import { getPublishedSeoProfile } from "@/lib/profile-seo-data";
 import { profileMetadata, profileStructuredData, serializeJsonLd } from "@/lib/profile-seo";
@@ -46,7 +47,7 @@ export async function generateMetadata({ params, searchParams }: {
 
 function populationsServed(values: string[], legacyValue: string | null) {
   if (values.length) {
-    return values;
+    return populationLabels(values);
   }
 
   if (legacyValue === "men") {

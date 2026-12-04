@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { populationLabel, populationLabels } from "@/lib/population-labels";
 import { ChevronDown } from "lucide-react";
 
 type MultiSelectDropdownProps = {
@@ -23,9 +24,9 @@ export function MultiSelectDropdown({
   const [isOpen, setIsOpen] = useState(false);
   const [selectedValues, setSelectedValues] = useState(() => new Set(selected));
 
-  const summary = useMemo(() => {
-    return options.filter((option) => selectedValues.has(option));
-  }, [options, selectedValues]);
+  const displayOptions = useMemo(() => populationLabels(options), [options]);
+  const displaySelected = useMemo(() => new Set(populationLabels(Array.from(selectedValues))), [selectedValues]);
+  const summary = useMemo(() => displayOptions.filter((option) => displaySelected.has(option)), [displayOptions, displaySelected]);
   const selectedInputs = useMemo(() => Array.from(selectedValues), [selectedValues]);
   const visibleSummary = summary.slice(0, maxVisibleChips);
   const hiddenSummaryCount = Math.max(0, summary.length - visibleSummary.length);
@@ -34,8 +35,9 @@ export function MultiSelectDropdown({
     setSelectedValues((current) => {
       const next = new Set(current);
 
-      if (next.has(option)) {
-        next.delete(option);
+      const matches = Array.from(next).filter((value) => populationLabel(value) === option);
+      if (matches.length) {
+        for (const value of matches) next.delete(value);
       } else {
         next.add(option);
       }
@@ -88,12 +90,12 @@ export function MultiSelectDropdown({
         <input key={value} name={name} type="hidden" value={value} />
       ))}
       <div className="ac-multiselect__menu grid max-h-72 gap-2 overflow-auto p-3">
-        {options.map((option) => (
+        {displayOptions.map((option) => (
           <label key={option} className="ac-multiselect__option flex min-h-9 items-center gap-2 px-2 text-sm">
             <input
               type="checkbox"
               value={option}
-              checked={selectedValues.has(option)}
+              checked={displaySelected.has(option)}
               onChange={() => toggleValue(option)}
             />
             <span>{option}</span>

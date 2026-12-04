@@ -1,3 +1,4 @@
+import { populationLabel, populationOptionChoices } from "@/lib/population-labels";
 import { ContinuedCareDeliveryFields } from "@/components/onboarding/continued-care-delivery-fields";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -48,10 +49,10 @@ function requiredLabel(label: string) {
 function checkboxGroup(name: string, options: readonly string[], selected: string[] = []) {
   return (
     <div className="grid gap-2 md:grid-cols-2">
-      {options.map((option) => (
+      {populationOptionChoices(options, selected).map((option) => (
         <label key={option} className="flex min-h-10 items-center gap-2 rounded-md border border-border bg-white px-3 text-sm">
           <input type="checkbox" name={name} value={option} defaultChecked={selected.includes(option)} />
-          <span>{option}</span>
+          <span>{populationLabel(option)}</span>
         </label>
       ))}
     </div>

@@ -1,3 +1,4 @@
+import { populationLabel } from "@/lib/population-labels";
 import { cn } from "@/lib/utils";
 
 type BadgeTone = "neutral" | "verified" | "warning" | "success" | "availability";
@@ -52,7 +53,7 @@ export function Badge({
   tone?: BadgeTone;
   className?: string;
 }) {
-  const label = typeof children === "string" ? formatBadgeText(children) : children;
+  const label = typeof children === "string" ? formatBadgeText(populationLabel(children)) : children;
 
   return (
     <span

@@ -1,3 +1,4 @@
+import { populationLabels } from "@/lib/population-labels";
 import type { AftercareProfile } from "@prisma/client";
 import { BadgeCheck, CheckCircle2, HandHeart, PillBottle, Users, House, CreditCard, KeyRound, ClipboardList } from "lucide-react";
 import { SummaryGrid } from "@/components/ui/summary-grid";
@@ -22,7 +23,7 @@ export function ProfileDetailSections({ profile }: { profile: DetailProfile }) {
   const services = [
     row("Level of care", House, home ? profile.recoveryResidenceLevel : profile.levelsOfCare || []),
     row("Insurance/payment", CreditCard, profile.insuranceAccepted, profile.insuranceNotes),
-    row("Populations served", Users, profile.populationServedOptions || []),
+    row("Populations served", Users, populationLabels(profile.populationServedOptions || [])),
     row("Move-in costs", KeyRound, profile.moveInCost || null),
     ...(home ? [row("Drug testing policy", ClipboardList, profile.drugTestingPolicy || null)] : []),
     row("Specialty populations", Users, profile.specialtyPopulations),

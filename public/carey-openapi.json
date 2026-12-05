@@ -1,0 +1,736 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Aftercare Compass Carey Listing API",
+    "version": "1.0.0",
+    "description": "Read-only public listing connector for Pathos. Program-reported availability requires direct confirmation. Server-to-server only; never send patient identifiers. Stable slug order; no clinical suitability scoring. Candidate scans are bounded; empty pages can have a continuation cursor."
+  },
+  "servers": [
+    {
+      "url": "https://www.aftercarecompass.com/api/integrations/carey"
+    }
+  ],
+  "security": [
+    {
+      "careyBearer": []
+    }
+  ],
+  "paths": {
+    "/listings": {
+      "get": {
+        "operationId": "searchListings",
+        "summary": "Search published programs using explicit filters.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Program category.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sober_living",
+                "continued_care"
+              ],
+              "default": "sober_living"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Keyword text or recognized city/state when no explicit location is supplied.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "description": "Public city; requires state.",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "US state code or full name.",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "description": "True requires publicly reportable positive availability; false applies no restriction.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "maxPricePerWeek",
+            "in": "query",
+            "description": "USD weekly price ceiling; excludes unknown prices.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum returned rows.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25,
+              "default": 10
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Continuation slug from the previous page; keep other filters unchanged.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "population",
+            "in": "query",
+            "description": "Exact options from getListingFilters. OR within this filter, AND across different filters.",
+            "schema": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "insurance",
+            "in": "query",
+            "description": "Exact options from getListingFilters. OR within this filter, AND across different filters.",
+            "schema": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "mat",
+            "in": "query",
+            "description": "Exact options from getListingFilters. OR within this filter, AND across different filters.",
+            "schema": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "amenity",
+            "in": "query",
+            "description": "Exact options from getListingFilters. OR within this filter, AND across different filters.",
+            "schema": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "levelOfCare",
+            "in": "query",
+            "description": "Exact options from getListingFilters. OR within this filter, AND across different filters.",
+            "schema": {
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "type": "string",
+                "maxLength": 120
+              }
+            },
+            "style": "form",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Connector not configured or temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/listings/{slug}": {
+      "get": {
+        "operationId": "getListing",
+        "summary": "Read one published listing and current public availability.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,200}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Connector not configured or temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No published listing found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/filters": {
+      "get": {
+        "operationId": "getListingFilters",
+        "summary": "Discover active filter values for a program category.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Program category.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sober_living",
+                "continued_care"
+              ],
+              "default": "sober_living"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Connector not configured or temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "careyBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Server-only CAREY_SEARCH_API_KEY, minimum 32 random characters."
+      }
+    },
+    "schemas": {
+      "Listing": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "sober_living",
+              "continued_care"
+            ]
+          },
+          "profileUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "city",
+              "state"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "population": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "specialtyPopulations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "levelsOfCare": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "amenities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "insuranceAccepted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "matAccepted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pricePerWeek": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "const": "USD"
+          },
+          "delivery": {
+            "type": "object",
+            "properties": {
+              "virtualOnly": {
+                "type": "boolean"
+              },
+              "statesServed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "virtualOnly",
+              "statesServed"
+            ]
+          },
+          "availability": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "reported_available",
+                  "contact_program"
+                ]
+              },
+              "bedsAvailable": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "acceptingNewPatients": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "reportedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "requiresConfirmation": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "status",
+              "bedsAvailable",
+              "acceptingNewPatients",
+              "reportedAt",
+              "requiresConfirmation"
+            ]
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "contact": {
+            "type": "object",
+            "properties": {
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "website": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "phone",
+              "website"
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "type",
+          "profileUrl",
+          "location",
+          "description",
+          "population",
+          "specialtyPopulations",
+          "levelsOfCare",
+          "amenities",
+          "insuranceAccepted",
+          "matAccepted",
+          "pricePerWeek",
+          "currency",
+          "delivery",
+          "availability",
+          "verified",
+          "contact"
+        ]
+      },
+      "Filters": {
+        "type": "object",
+        "properties": {
+          "population": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "insurance": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mat": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "amenity": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "levelOfCare": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "population",
+          "insurance",
+          "mat",
+          "amenity",
+          "levelOfCare"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "1"
+          },
+          "retrievedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "guidance": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Listing"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "limit": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "nextCursor",
+              "limit"
+            ]
+          },
+          "appliedFilters": {
+            "type": "object"
+          },
+          "sort": {
+            "type": "string",
+            "const": "slug_ascending"
+          }
+        },
+        "required": [
+          "version",
+          "retrievedAt",
+          "guidance",
+          "data",
+          "pagination",
+          "appliedFilters",
+          "sort"
+        ]
+      },
+      "DetailResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "1"
+          },
+          "retrievedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "guidance": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Listing"
+          }
+        },
+        "required": [
+          "version",
+          "retrievedAt",
+          "guidance",
+          "data"
+        ]
+      },
+      "FilterResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "1"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "sober_living",
+              "continued_care"
+            ]
+          },
+          "filters": {
+            "$ref": "#/components/schemas/Filters"
+          },
+          "semantics": {
+            "type": "string"
+          },
+          "guidance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "type",
+          "filters",
+          "semantics",
+          "guidance"
+        ]
+      }
+    }
+  }
+}

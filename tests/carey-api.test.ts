@@ -136,3 +136,27 @@ test("OpenAPI exposes the three intended tools and matches the listing response 
   assert.deepEqual(Object.keys(toCareyListing(profile())).sort(), Object.keys(spec.components.schemas.Listing.properties).sort());
   assert.deepEqual(Object.keys(toCareyListing(profile()).availability).sort(), Object.keys(spec.components.schemas.Listing.properties.availability.properties).sort());
 });
+
+test("restricted trial fails closed, expires before reads, and limits state and page size", async () => {
+  let calls = 0;
+  const trial = { CAREY_TRIAL_ACTIVE: "true", CAREY_TRIAL_STATE: "PA", CAREY_TRIAL_MAX_RESULTS: "5", CAREY_TRIAL_EXPIRES_AT: "2099-01-01T00:00:00Z" };
+  const source = { ...deps, filters: async () => { calls++; return filters; }, list: async () => Array.from({ length: 8 }, (_, i) => profile(`house-${i}`)) };
+  const expired = createCareyHandlers(source, key, { ...trial, CAREY_TRIAL_EXPIRES_AT: "2000-01-01T00:00:00Z" });
+  assert.equal((await expired.search(request())).status, 403);
+  const inactive = createCareyHandlers(source, key, { ...trial, CAREY_TRIAL_ACTIVE: "false" });
+  assert.equal((await inactive.search(request())).status, 503);
+  const broken = createCareyHandlers(source, key, { CAREY_TRIAL_ACTIVE: "true" });
+  assert.equal((await broken.search(request())).status, 503);
+  assert.equal(calls, 0);
+  const active = createCareyHandlers(source, key, trial);
+  assert.equal((await active.search(request("?state=NY"))).status, 400);
+  assert.equal((await active.search(request("?type=continued_care"))).status, 400);
+  assert.equal(calls, 0);
+  const response = await (await active.search(request("?limit=25"))).json();
+  assert.equal(response.data.length, 5);
+  assert.equal(response.appliedFilters.state, "PA");
+  assert.equal(response.pagination.limit, 5);
+  assert.equal(response.trial.state, "PA");
+  const outside = createCareyHandlers({ ...source, find: async () => ({ ...profile(), publicState: "NY" }) }, key, trial);
+  assert.equal((await outside.detail(request(), "alpha")).status, 404);
+});

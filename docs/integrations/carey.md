@@ -90,3 +90,8 @@ Implementation is disabled until a server key is configured. Before external pro
 - Smoke-test authorization, filters, a known published listing, an unpublished/missing listing, legacy population matches, and availability before enabling the tools in Pathos.
 
 Local unit/contract tests use injected fixture dependencies and never connect to a production or preview database. Production/preview database inspection and writes are outside this task.
+
+
+## Restricted pilot controls
+
+Setting any `CAREY_TRIAL_*` variable activates fail-closed trial configuration. All four settings are required: `CAREY_TRIAL_ACTIVE=true`, `CAREY_TRIAL_STATE=PA`, `CAREY_TRIAL_MAX_RESULTS=5` (1–5 allowed), and `CAREY_TRIAL_EXPIRES_AT` as a UTC ISO timestamp. Inactive/incomplete configuration returns 503; expired trials return 403 before any listing query. Search defaults to the trial state, rejects other states and continued care, caps pages, and scans at most 50 candidates per request. Detail lookup returns 404 outside the trial's state/type. Responses include `trial` scope and expiry. Leave ACTIVE=false until the shared request limit has been reviewed and published. Set ACTIVE=false and redeploy, or rotate/remove the shared key, to revoke early; the timestamp cutoff itself needs no redeployment.

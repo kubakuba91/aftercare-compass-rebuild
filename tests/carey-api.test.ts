@@ -160,3 +160,24 @@ test("restricted trial fails closed, expires before reads, and limits state and 
   const outside = createCareyHandlers({ ...source, find: async () => ({ ...profile(), publicState: "NY" }) }, key, trial);
   assert.equal((await outside.detail(request(), "alpha")).status, 404);
 });
+
+
+test("ongoing restricted access explicitly disables expiry while retaining authorization and scope", async () => {
+  const env = { CAREY_TRIAL_ACTIVE: "true", CAREY_TRIAL_STATE: "PA", CAREY_TRIAL_MAX_RESULTS: "5", CAREY_TRIAL_NO_EXPIRY: "true", CAREY_TRIAL_EXPIRES_AT: "2000-01-01T00:00:00Z" };
+  let reads = 0;
+  const source = { ...deps, list: async () => { reads++; return Array.from({length: 8}, (_, i) => profile(`house-${i}`)); } };
+  const handlers = createCareyHandlers(source, key, env);
+  assert.equal((await handlers.search(request("", "wrong-key"))).status, 401);
+  assert.equal((await handlers.search(request("?state=NY"))).status, 400);
+  assert.equal((await handlers.search(request("?type=continued_care"))).status, 400);
+  assert.equal(reads, 0);
+  const response = await (await handlers.search(request("?limit=25"))).json();
+  assert.equal(response.data.length, 5);
+  assert.equal(response.trial.state, "PA");
+  assert.equal(response.trial.limit, 5);
+  assert.equal(response.trial.expiresAt, null);
+  assert.equal((await createCareyHandlers(source, key, {...env, CAREY_TRIAL_ACTIVE:"false"}).search(request())).status, 503);
+  assert.equal((await createCareyHandlers(source, key, {...env, CAREY_TRIAL_STATE:""}).search(request())).status, 503);
+  const {CAREY_TRIAL_EXPIRES_AT, ...withoutTimestamp} = env;
+  assert.equal((await (await createCareyHandlers(source,key,withoutTimestamp).search(request())).json()).trial.expiresAt,null);
+});

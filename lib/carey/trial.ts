@@ -1,16 +1,17 @@
 import { CareyInputError, type CareySearch } from "./search";
 import { parseSearchLocation } from "@/lib/search-location";
 
-export type CareyTrial = { state: string; limit: number; expiresAt: string };
+export type CareyTrial = { state: string; limit: number; expiresAt: string | null };
 export function readCareyTrial(env: Record<string, string | undefined>, now = Date.now()): CareyTrial | null | "disabled" | "expired" {
   if (!Object.keys(env).some(key => key.startsWith("CAREY_TRIAL_"))) return null;
   if (env.CAREY_TRIAL_ACTIVE !== "true") return "disabled";
+  const noExpiry = env.CAREY_TRIAL_NO_EXPIRY === "true";
   const expiry = Date.parse(env.CAREY_TRIAL_EXPIRES_AT ?? "");
   const state = parseSearchLocation(env.CAREY_TRIAL_STATE ?? "");
   const limit = Number(env.CAREY_TRIAL_MAX_RESULTS);
-  if (!Number.isFinite(expiry) || !state || state.city || !Number.isInteger(limit) || limit < 1 || limit > 5) return "disabled";
-  if (expiry <= now) return "expired";
-  return { state: state.state.code, limit, expiresAt: new Date(expiry).toISOString() };
+  if ((!noExpiry && !Number.isFinite(expiry)) || !state || state.city || !Number.isInteger(limit) || limit < 1 || limit > 5) return "disabled";
+  if (!noExpiry && expiry <= now) return "expired";
+  return { state: state.state.code, limit, expiresAt: noExpiry ? null : new Date(expiry).toISOString() };
 }
 
 export function constrainCareyTrial(input: CareySearch, trial: CareyTrial) {

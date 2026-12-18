@@ -6,6 +6,7 @@ import { approximatePublicPoint } from "@/lib/public-location";
 import { cn } from "@/lib/utils";
 
 type ApproximateMapListing = {
+  resultNumber?: number;
   id: string;
   slug: string;
   programName: string;
@@ -138,7 +139,7 @@ export function ApproximateLocationMap({
           color: "#ffffff",
           fontSize: "11px",
           fontWeight: "700",
-          text: String(index + 1)
+          text: String(point.resultNumber ?? index + 1)
         },
         map,
         position: { lat: point.lat, lng: point.lng },

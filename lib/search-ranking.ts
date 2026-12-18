@@ -12,7 +12,6 @@ type SearchProfile = {
   programName: string;
   publicCity: string | null;
   publicState: string | null;
-  description: string | null;
   verificationTier?: number | null;
   ownershipStatus?: ProfileOwnershipStatus | null;
   organization: (SubscriptionContext & OrganizationGateContext) | null;

@@ -8,10 +8,12 @@ import { auth } from "@clerk/nextjs/server";
 import { Prisma, ProfileOwnershipStatus, ProfileType, Role, SubscriptionStatus } from "@prisma/client";
 import { normalizePhoneNumber } from "@/lib/phone";
 import { MapPin, Phone, House, CreditCard, Pill, Wifi, Zap, Armchair, Bus, WashingMachine, BedDouble, Check } from "lucide-react";
-import { ApproximateLocationMap } from "@/components/public/approximate-location-map";
+import { notFound } from "next/navigation";
+import { searchMetadata } from "@/lib/search-metadata";
+import { SEARCH_PAGE_SIZE, searchPage, searchPageHref, searchPagesKey, type SearchQuery } from "@/lib/search-pagination";
 import { FavoriteListingButton } from "@/components/public/favorite-listing-button";
 import { AdaptiveProfileImage } from "@/components/public/adaptive-profile-image";
-import { LoadMoreListings } from "@/components/public/load-more-listings";
+import { LoadMoreListings, PaginatedLocationMap } from "@/components/public/load-more-listings";
 import { SearchSortDropdown } from "@/components/public/search-sort-dropdown";
 import { rankRecommendedProfiles } from "@/lib/search-ranking";
 import { normalizeSearchSort, searchSortOrder } from "@/lib/search-sort";
@@ -35,7 +37,9 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const SEARCH_PAGE_SIZE = 50;
+export async function generateMetadata({searchParams}: {searchParams: Promise<SearchQuery>}) {
+  return searchMetadata(await searchParams);
+}
 
 
 
@@ -220,9 +224,8 @@ export default async function SearchPage({
   const availability = firstFromQuery(query.availability) === "available" ? "available" : "";
   const showFilters = firstFromQuery(query.filters) === "1";
   const selectedListingId = firstFromQuery(query.selected);
-  const requestedPage = numberFromQuery(query.page);
-  const page = requestedPage && requestedPage > 0 ? Math.floor(requestedPage) : 1;
-  const resultLimit = page * SEARCH_PAGE_SIZE;
+  const page = searchPage(query.page);
+  const offset = (page - 1) * SEARCH_PAGE_SIZE;
   const radiusCenter = radiusMiles ? searchCenterFromQuery(q) ?? await geocodeSearchQuery(q) : null;
   const canSortByDistance = Boolean(radiusMiles && radiusCenter && !query.virtualState);
   const sort = normalizeSearchSort(firstFromQuery(query.sort), canSortByDistance);
@@ -245,22 +248,8 @@ export default async function SearchPage({
     return `/search?${params.toString()}#listing-${profileId}`;
   }
 
-  function pageHref(nextPage: number) {
-    const params = new URLSearchParams();
-
-    for (const [key, value] of Object.entries(query)) {
-      if (key === "page") {
-        continue;
-      }
-
-      for (const item of valuesFromQuery(value)) {
-        params.append(key, item);
-      }
-    }
-
-    params.set("page", nextPage.toString());
-    return `/search?${params.toString()}`;
-  }
+  const pageHref = (nextPage: number) => searchPageHref(query, nextPage);
+  const pagesKey = searchPagesKey(query);
 
   const andFilters: Prisma.AftercareProfileWhereInput[] = [{ status: "published" }];
 
@@ -373,7 +362,6 @@ export default async function SearchPage({
   const profileQuery = {
     where,
     orderBy: searchSortOrder(sort),
-    ...(radiusCenter || sort === "recommended" ? {} : { take: resultLimit }),
     select: {
       id: true,
       slug: true,
@@ -432,8 +420,19 @@ export default async function SearchPage({
       }
     }
   } satisfies Prisma.AftercareProfileFindManyArgs;
+  const needsGlobalRanking = Boolean(radiusCenter) || sort === "recommended";
   const [rawProfiles, databaseTotal] = await Promise.all([
-    prisma.aftercareProfile.findMany(profileQuery),
+    prisma.aftercareProfile.findMany({
+      where, orderBy: profileQuery.orderBy,
+      ...(needsGlobalRanking ? {} : {skip: offset, take: SEARCH_PAGE_SIZE}),
+      select: {
+        id: true, programName: true, publicCity: true, publicState: true,
+        verificationTier: true, ownershipStatus: true,
+        type: true, telehealthMode: true, statesServed: true,
+        latitude: true, longitude: true, publicLatitude: true, publicLongitude: true,
+        organization: profileQuery.select.organization
+      }
+    }),
     radiusCenter ? Promise.resolve(null) : prisma.aftercareProfile.count({ where })
   ]);
   const radiusMatches = radiusMiles && radiusCenter && !query.virtualState
@@ -460,10 +459,18 @@ export default async function SearchPage({
     : null;
   const totalListings = radiusMatches ? radiusMatches.length : databaseTotal ?? rawProfiles.length;
   const candidates = radiusMatches ?? rawProfiles;
-  const profiles = (sort === "recommended"
+  const orderedCandidates = sort === "recommended"
     ? rankRecommendedProfiles(candidates, appliedLocation || radiusCenter || query.virtualState ? "" : q)
-    : candidates).slice(0, resultLimit);
-  const hasMoreListings = profiles.length < totalListings;
+    : candidates;
+  const pageCandidates = needsGlobalRanking ? orderedCandidates.slice(offset, offset + SEARCH_PAGE_SIZE) : orderedCandidates;
+  const detailProfiles = pageCandidates.length ? await prisma.aftercareProfile.findMany({
+    where: {AND: [where, {id: {in: pageCandidates.map(profile => profile.id)}}]},
+    select: profileQuery.select
+  }) : [];
+  const byId = new Map(detailProfiles.map(profile => [profile.id, profile]));
+  const profiles = pageCandidates.map(profile => byId.get(profile.id)).filter((profile): profile is NonNullable<typeof profile> => Boolean(profile));
+  const hasMoreListings = offset + pageCandidates.length < totalListings;
+  if (page > 1 && profiles.length === 0) notFound();
 
   return (
     <>
@@ -530,6 +537,10 @@ export default async function SearchPage({
               </p>
             </Card>
           ) : null}
+          <LoadMoreListings key={pagesKey} page={page}
+            hasMore={hasMoreListings} loadedCount={profiles.length}
+            nextHref={pageHref(page + 1)} previousHref={page > 1 ? pageHref(page - 1) : undefined}
+            totalCount={totalListings}>
           {profiles.length ? (
             profiles.map((profile, index) => {
               const offerings = compactItems(
@@ -604,7 +615,7 @@ export default async function SearchPage({
                         />
                       )}
                       <div className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-1 text-xs font-semibold">
-                        {index + 1}
+                        {offset + index + 1}
                       </div>
                     </div>
 
@@ -680,17 +691,13 @@ export default async function SearchPage({
               </p>
             </Card>
           )}
-          <LoadMoreListings
-            hasMore={hasMoreListings}
-            loadedCount={profiles.length}
-            nextHref={pageHref(page + 1)}
-            totalCount={totalListings}
-          />
+          </LoadMoreListings>
         </div>
-        {virtualSearch ? null : <ApproximateLocationMap
+        {virtualSearch ? null : <PaginatedLocationMap key={pagesKey} page={page}
           listings={profiles.filter((profile) => !isVirtualOnly(profile)).map((profile) => ({
             id: profile.id,
             slug: profile.slug,
+            resultNumber: offset + profiles.indexOf(profile) + 1,
             programName: profile.programName,
             type: profile.type,
             publicCity: profile.publicCity,

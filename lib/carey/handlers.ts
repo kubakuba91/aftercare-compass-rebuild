@@ -10,6 +10,7 @@ export type CareyFilters = {
   population: string[]; insurance: string[]; mat: string[]; amenity: string[]; levelOfCare: string[];
 };
 export type CareyDependencies = {
+  serialize?: (row: CareyListingRecord) => ReturnType<typeof toCareyListing>;
   list: (where: Prisma.AftercareProfileWhereInput, take: number) => Promise<CareyListingRecord[]>;
   find: (slug: string) => Promise<CareyListingRecord | null>;
   filters: (type: "sober_living" | "continued_care") => Promise<CareyFilters>;
@@ -61,7 +62,7 @@ export function createCareyHandlers(deps: CareyDependencies, key?: string, trial
           after = row.slug;
           scanned += 1;
           consumed += 1;
-          const listing = toCareyListing(row);
+          const listing = (deps.serialize || toCareyListing)(row);
           if (!input.availableOnly || listing.availability.status === "reported_available") data.push(listing);
           if (data.length === input.limit) break;
         }
@@ -77,7 +78,7 @@ export function createCareyHandlers(deps: CareyDependencies, key?: string, trial
       if (!/^[a-zA-Z0-9_-]{1,200}$/.test(slug)) throw new CareyInputError("Invalid listing slug.");
       const row = await deps.find(slug);
       if (!row || (trial && (row.type !== "sober_living" || parseSearchLocation(row.publicState)?.state.code !== trial.state))) return error("not_found", "Published listing not found.", 404);
-      return json({ version: "1", retrievedAt: new Date().toISOString(), data: toCareyListing(row), ...(trial ? { trial } : {}), guidance });
+      return json({ version: "1", retrievedAt: new Date().toISOString(), data: (deps.serialize || toCareyListing)(row), ...(trial ? { trial } : {}), guidance });
     }),
     filters: (request: Request) => run(request, async (trial) => {
       const params = new URL(request.url).searchParams;

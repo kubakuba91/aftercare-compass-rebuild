@@ -19,3 +19,5 @@ Configure the isolated smart-search Preview with
 server, never in public variables, URLs, client bundles, Git, or the client link.
 The review credential is not accepted by the Carey endpoint; the Carey credential
 is not accepted by the review endpoint. Carey trial settings remain unchanged.
+
+Review responses include `mapLocation` when the existing public-location policy can supply an approximate pin. Exact internal coordinates and record IDs are never returned. Virtual-only and ungeocoded listings have no pin. The Carey response schema is unchanged.

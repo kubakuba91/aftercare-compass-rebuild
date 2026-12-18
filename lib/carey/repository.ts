@@ -1,3 +1,4 @@
+import { reviewListingSelect, toReviewListing } from "./review-listing";
 import { prisma } from "@/lib/prisma";
 import { getActiveProfileOptionValues } from "@/lib/profile-options";
 import { createReviewHandlers } from "./review";
@@ -15,4 +16,9 @@ const dependencies: CareyDependencies = {
 };
 
 export const careyHandlers = createCareyHandlers(dependencies);
-export const reviewHandlers = createReviewHandlers(dependencies);
+export const reviewHandlers = createReviewHandlers({
+  ...dependencies,
+  list: (where, take) => prisma.aftercareProfile.findMany({ where, select: reviewListingSelect, orderBy: { slug: "asc" }, take }),
+  find: (slug) => prisma.aftercareProfile.findFirst({ where: { slug, status: "published" }, select: reviewListingSelect }),
+  serialize: toReviewListing
+});

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
+import { toReviewListing } from "../lib/carey/review-listing";
 import { careyAccessStatus } from "../lib/carey/auth";
 import { CareyInputError, parseCareySearch, careySearchWhere } from "../lib/carey/search";
 import { careyListingSelect, toCareyListing, type CareyListingRecord } from "../lib/carey/listing";
@@ -180,4 +181,19 @@ test("ongoing restricted access explicitly disables expiry while retaining autho
   assert.equal((await createCareyHandlers(source, key, {...env, CAREY_TRIAL_STATE:""}).search(request())).status, 503);
   const {CAREY_TRIAL_EXPIRES_AT, ...withoutTimestamp} = env;
   assert.equal((await (await createCareyHandlers(source,key,withoutTimestamp).search(request())).json()).trial.expiresAt,null);
+});
+
+
+test("only review responses expose approximate public map positions", () => {
+  const raw = { ...profile(), id: "synthetic-map", latitude: 40, longitude: -75, publicLatitude: null, publicLongitude: null };
+  const dto = toReviewListing(raw);
+  assert.equal(dto.mapLocation?.approximate, true);
+  assert.notEqual(dto.mapLocation?.latitude, raw.latitude);
+  assert.notEqual(dto.mapLocation?.longitude, raw.longitude);
+  assert.ok(!("latitude" in dto));
+  assert.ok(!("id" in dto));
+  assert.ok(!("mapLocation" in toCareyListing(raw)));
+  assert.deepEqual(toReviewListing({ ...raw, publicLatitude: 40.1, publicLongitude: -75.1 }).mapLocation, { latitude: 40.1, longitude: -75.1, approximate: true });
+  assert.equal(toReviewListing({ ...raw, latitude: null, longitude: null }).mapLocation, null);
+  assert.equal(toReviewListing({ ...raw, telehealthMode: "Virtual only" }).mapLocation, null);
 });

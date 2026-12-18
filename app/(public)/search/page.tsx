@@ -537,7 +537,7 @@ export default async function SearchPage({
               </p>
             </Card>
           ) : null}
-          <LoadMoreListings key={pagesKey} page={page}
+          <LoadMoreListings key={pagesKey} searchKey={pagesKey} page={page}
             hasMore={hasMoreListings} loadedCount={profiles.length}
             nextHref={pageHref(page + 1)} previousHref={page > 1 ? pageHref(page - 1) : undefined}
             totalCount={totalListings}>
@@ -693,7 +693,7 @@ export default async function SearchPage({
           )}
           </LoadMoreListings>
         </div>
-        {virtualSearch ? null : <PaginatedLocationMap key={pagesKey} page={page}
+        {virtualSearch ? null : <PaginatedLocationMap key={pagesKey} searchKey={pagesKey} page={page}
           listings={profiles.filter((profile) => !isVirtualOnly(profile)).map((profile) => ({
             id: profile.id,
             slug: profile.slug,

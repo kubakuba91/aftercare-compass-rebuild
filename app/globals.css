@@ -887,6 +887,8 @@ dialog::backdrop {
 .ac-search-bar-filters { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; font-weight: 650; }
 .ac-search-bar-filters:hover { background: var(--surface-secondary); }
 .ac-search-bar-submit { min-height: 44px; border-radius: 10px; }
+.ac-search-bar-chips { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--separator); padding: 8px 4px 2px; }
+.ac-search-bar-chips nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ac-search-account { display: none; }
 .ac-search-submit-icon { display: none; }
 @media (max-width: 639px) {

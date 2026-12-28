@@ -6,6 +6,7 @@ import { isConnectedAftercareSearchEnabled } from "@/lib/marci/aftercare-client"
 import { ConnectedAftercareSearch } from "@/components/public/connected-aftercare-search";
 import { EditableSearchChip } from "@/components/public/editable-search-chip";
 import { searchMatchReasons } from "@/lib/marci/search";
+import { searchSummary } from "@/lib/search-summary";
 import { matOptions as knownMatOptions } from "@/lib/sober-living-onboarding";
 import { populationLabels, populationFilterValues } from "@/lib/population-labels";
 import { ContactProgramDialog } from "@/components/public/contact-program-dialog";
@@ -142,6 +143,8 @@ export default async function SearchPage({
     insuranceAny?: string;
     searchLocation?: string;
     searchKeywords?: string;
+    searchSummary?: string;
+    criteriaQuery?: string;
     parsedQ?: string;
     parseVersion?: string;
     q?: string | string[];
@@ -173,7 +176,7 @@ export default async function SearchPage({
     if (normalized) redirect(normalized);
     return <ConnectedAftercareSearch query={query} />;
   }
-  if (process.env.MARCI_SEARCH_ENABLED === "true" && query.marci === "1" && query.manual !== "1") {
+  if (process.env.MARCI_SEARCH_ENABLED === "true" && (query.marci === "1" || query.searchSummary !== undefined) && query.manual !== "1") {
     const normalized = await normalizeConnectedSearchQuery(query);
     if (normalized) redirect(normalized);
   }
@@ -204,7 +207,6 @@ export default async function SearchPage({
   const searchKeywords = firstFromQuery(query.searchKeywords)?.trim() || "";
   const rawType = firstFromQuery(query.type);
   const type = rawType === "continued_care" ? "continued_care" : "sober_living";
-  if (type !== "continued_care") { query.delivery = undefined; query.virtualState = undefined; }
   const [profileOptions, searchFilterSettings] = await Promise.all([
     localWithoutData ? Promise.resolve(Object.fromEntries(profileOptionCategoryKeys().map(key => [key, [...profileOptionCategories[key].defaults]])) as Record<ProfileOptionCategory, string[]>) : getActiveProfileOptionValues(type),
     localWithoutData ? Promise.resolve(searchFilterKeys().map(key => defaultSearchFilterSetting(key))) : getSearchFilterSettings({ includeInactive: false, profileType: type })
@@ -241,13 +243,16 @@ export default async function SearchPage({
     : [];
   const amenities = valuesFromQuery(query.amenity).filter(value => profileOptions.amenities.includes(value));
   const matAny = query.matAny === "yes";
-  let needsClarification = query.marciNotice === "clarify" || query.marciNotice === "unavailable";
+  let needsClarification = query.marciNotice === "clarify" || query.marciNotice === "unavailable" || (type !== "continued_care" && Boolean(query.delivery || query.virtualState));
   const mat = valuesFromQuery(query.mat).filter((value) => profileOptions.matAccepted.includes(value));
   // A parsed requirement must never disappear because an administrator disabled
   // a filter or a supported option changed after interpretation.
   if (query.marci === "1" && (
     valuesFromQuery(query.population).length !== population.length ||
     valuesFromQuery(query.mat).length !== mat.length ||
+    valuesFromQuery(query.specialty).length !== specialty.length ||
+    valuesFromQuery(query.duration).length !== durations.length ||
+    query.minPrice !== undefined && minPrice === undefined ||
     query.maxPrice !== undefined && maxPrice === undefined
   )) needsClarification = true;
   const levelsOfCare = valuesFromQuery(query.levelOfCare).filter(value => profileOptions.levelsOfCare.includes(value));
@@ -261,6 +266,7 @@ export default async function SearchPage({
   if (query.marci === "1" && (
     valuesFromQuery(query.amenity).length !== amenities.length ||
     valuesFromQuery(query.levelOfCare).length !== levelsOfCare.length ||
+    valuesFromQuery(query.clinicalFocus).length !== clinicalFocus.length ||
     selectedInsurance.some(value => !insuranceOptionsForSelection(value, profileOptions.insuranceAccepted).length) ||
     insuranceAny && !insurance.length
   )) needsClarification = true;
@@ -378,6 +384,12 @@ export default async function SearchPage({
     ["mat", "MAT", mat], ["levelOfCare", "Level of care", levelsOfCare],
     ["clinicalFocus", "Clinical focus", clinicalFocus], ["insurance", "Insurance", selectedInsurance]
   ] as const) for (const value of values) addChip(key, `${label}: ${value}`, value);
+  // Keep incompatible preferences removable when switching program categories.
+  for (const key of ["population", "specialty", "duration", "amenity", "mat", "levelOfCare", "clinicalFocus"] as const) {
+    for (const value of valuesFromQuery(query[key])) if (!filterChips.some(chip => chip.filterKey === key && chip.value === value)) addChip(key, `Review: ${value}`, value);
+  }
+  if (query.minPrice !== undefined && minPrice === undefined) addChip("minPrice", `Review min: $${firstFromQuery(query.minPrice)}/week`);
+  if (query.maxPrice !== undefined && maxPrice === undefined) addChip("maxPrice", `Review max: $${firstFromQuery(query.maxPrice)}/week`);
   if (query.marci === "1") addChip("type", `Program: ${type === "sober_living" ? "Sober living" : "Continued care"}`);
   if (matAny) addChip("matAny", "MAT: Documented acceptance");
   if (insuranceAny) addChip("insuranceAny", "Insurance accepted", "yes");
@@ -530,6 +542,11 @@ export default async function SearchPage({
   return (
     <>
       <PublicSearchHeader
+        searchText={query.marciNotice ? undefined : searchSummary({ ...query, type })}
+        activeFilters={filterChips.some(chip => chip.filterKey !== "type") ? <nav aria-label="Active search filters">
+          {filterChips.filter(chip => chip.filterKey !== "type").map(chip => <EditableSearchChip key={chip.label} {...chip} query={query} />)}
+          <Link className="focus-ring rounded px-2 py-1 text-sm font-medium text-primary underline" href={`/search?type=${type}`}>Clear all</Link>
+        </nav> : null}
         manualSearch={query.manual === "1"}
         matAny={matAny}
         insuranceAny={insuranceAny}
@@ -544,7 +561,7 @@ export default async function SearchPage({
         defaultLocation={q}
         searchLocation={firstFromQuery(query.searchLocation)}
         searchKeywords={searchKeywords}
-        parsedQuery={firstFromQuery(query.parsedQ)}
+        parsedQuery={query.marciNotice ? undefined : firstFromQuery(query.parsedQ)}
         parserVersion={firstFromQuery(query.parseVersion)}
         defaultType={type}
         duration={durations}
@@ -580,14 +597,6 @@ export default async function SearchPage({
             {localWithoutData ? "Search preview · " : ""}{totalListings.toLocaleString("en-US")} {type === "sober_living" ? (totalListings === 1 ? "home" : "homes") : (totalListings === 1 ? "program" : "programs")}
             {query.virtualState ? ` serving ${query.virtualState}` : radiusCenter ? ` near ${q}` : appliedLocation ? ` in ${appliedLocation.city ? `${appliedLocation.city}, ` : ""}${appliedLocation.state.name}` : " in your search"}
           </h1>
-          <div className="min-w-0 flex-1 basis-64">
-          {filterChips.length ? (
-            <nav aria-label="Active search filters" className="flex flex-wrap items-center gap-2">
-              {filterChips.map(chip => <EditableSearchChip key={chip.label} {...chip} query={query} options={chip.filterKey === "population" ? populationLabels(profileOptions.populationServed) : chip.filterKey === "mat" ? profileOptions.matAccepted : chip.filterKey === "matAny" ? [...knownMatOptions] : chip.filterKey === "type" ? ["sober_living", "continued_care"] : undefined} />)}
-              <Link className="focus-ring rounded px-2 py-1 text-sm font-medium text-primary underline" href={`/search?type=${type}`}>Clear all</Link>
-            </nav>
-          ) : null}
-          </div>
           <div className="ml-auto shrink-0">
             <SearchSortDropdown value={sort} canSortByDistance={canSortByDistance} />
           </div>

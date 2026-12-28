@@ -9,6 +9,7 @@ import {
 } from "@/lib/marci/aftercare-client";
 import { parseSearchLocation } from "@/lib/search-location";
 import { searchMatchReasons } from "@/lib/marci/search";
+import { searchSummary } from "@/lib/search-summary";
 import { removeSearchFilterHref } from "@/lib/search-filter-chips";
 import { populationOptions, matOptions } from "@/lib/sober-living-onboarding";
 import { defaultSearchFilterSetting } from "@/lib/search-filter-settings";
@@ -71,10 +72,15 @@ export async function ConnectedAftercareSearch({ query }: { query: SearchQuery }
   return <>
     {tracking ? <SearchTracker token={tracking.token} observation={tracking.observation} /> : null}
     <PublicSearchHeader
+      searchText={queryValue(query, "marciNotice") ? undefined : searchSummary(query)}
+      activeFilters={chips.some(chip => chip.filterKey !== "type") ? <nav aria-label="Active search filters">
+        {chips.filter(chip => chip.filterKey !== "type").map(chip => <EditableSearchChip key={`${chip.filterKey}-${chip.value}`} {...chip} query={query} href={removeSearchFilterHref(query, chip.filterKey, chip.filterKey === "q" ? undefined : chip.value)} />)}
+        <Link className="focus-ring rounded px-2 py-1 text-sm font-medium text-primary underline" href={`/search?type=${queryValue(query, "type") || "sober_living"}`}>Clear all</Link>
+      </nav> : null}
       readOnlyConnector
       manualSearch={queryValue(query, "manual") === "1"}
       insuranceAny={insuranceAny}
-      parsedQuery={queryValue(query, "parsedQ")}
+      parsedQuery={queryValue(query, "marciNotice") ? undefined : queryValue(query, "parsedQ")}
       parserVersion={queryValue(query, "parseVersion")}
       searchLocation={structuredLocation} searchKeywords={structuredKeywords}
       marci={queryValue(query, "marci") === "1"}
@@ -91,10 +97,6 @@ export async function ConnectedAftercareSearch({ query }: { query: SearchQuery }
     />
     <main className="bg-[#f4f3ef]">
       <div className="shell py-8">
-        <nav aria-label="Active search filters" className="mb-6 flex flex-wrap items-center gap-2">
-          {chips.map(chip => <EditableSearchChip key={`${chip.filterKey}-${chip.value}`} {...chip} query={query} href={removeSearchFilterHref(query, chip.filterKey, chip.filterKey === "q" ? undefined : chip.value)} />)}
-          <Link className="focus-ring rounded px-2 py-1 text-sm font-medium text-primary underline" href="/search?type=sober_living">Clear all</Link>
-        </nav>
         {error ? <div role="alert"><Card className="border-amber-200 bg-amber-50">
           <h1 className="text-xl font-semibold">{error.code === "interpretation_unavailable" ? "Search is temporarily unavailable" : error.code === "unsupported" ? "Let’s adjust your search" : error.code === "scope" ? "Search within the connected area" : "Listing connection needs attention"}</h1>
           <p className="mt-2 text-sm leading-6">{connectionErrorMessage(error)}</p>

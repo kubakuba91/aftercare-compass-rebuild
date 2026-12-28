@@ -3,6 +3,7 @@ import { parseSearchLocation } from "../search-location";
 import { NextRequest, NextResponse } from "next/server";
 import { interpretMarciSearch } from "./interpret";
 import { interpretationParams } from "./interpretation-params";
+import { prepareSearchSubmission } from "../search-summary";
 
 export function createSearchPostHandler(interpret = interpretMarciSearch) {
   return async function POST(request: NextRequest) {
@@ -12,11 +13,18 @@ export function createSearchPostHandler(interpret = interpretMarciSearch) {
     if (Number(request.headers.get("content-length") || 0) > 12000) return new NextResponse(null, { status: 413 });
     const form = await request.formData();
     const input = String(form.get("q") || "").trim();
-    if (input.length > 500) return new NextResponse("Search must be 500 characters or fewer.", { status: 400 });
     const existing = new URLSearchParams();
-    for (const key of ["type", "population", "specialty", "minPrice", "maxPrice", "radius", "duration", "amenity", "mat", "matAny", "levelOfCare", "clinicalFocus", "insurance", "insuranceAny", "verified", "availability", "delivery", "virtualState", "sort", "filters", "parsedQ", "parseVersion", "searchLocation", "searchKeywords"]) {
+    for (const key of ["type", "population", "specialty", "minPrice", "maxPrice", "radius", "duration", "amenity", "mat", "matAny", "levelOfCare", "clinicalFocus", "insurance", "insuranceAny", "verified", "availability", "delivery", "virtualState", "sort", "filters", "parsedQ", "parseVersion", "searchLocation", "searchKeywords", "searchSummary", "criteriaQuery", "marciNotice", "marciMode", "marci"]) {
       for (const value of form.getAll(key)) if (typeof value === "string") existing.append(key, value);
     }
+    existing.set("q", input);
+    const prepared = prepareSearchSubmission(existing);
+    if (prepared.unchanged) {
+      const response = NextResponse.redirect(new URL(`/search?${existing}`, request.url), 303);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    }
+    if (input.length > 500) return new NextResponse("Search must be 500 characters or fewer.", { status: 400 });
     const currentType: "continued_care" | "sober_living" = existing.get("type") === "continued_care" ? "continued_care" : "sober_living";
     // Only an unchanged, previously interpreted location can skip the model.
     // A sentence ending in a state is not necessarily a plain location.

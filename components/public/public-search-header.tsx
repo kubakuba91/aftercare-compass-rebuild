@@ -20,8 +20,11 @@ import { clinicalFocusOptions } from "@/lib/profile-options";
 import { defaultSearchFilterSetting, searchFilterKeys, type SearchFilterSettingRow } from "@/lib/search-filter-settings";
 import { dashboardAppUrl } from "@/lib/app-urls";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 type PublicSearchHeaderProps = {
+  searchText?: string;
+  activeFilters?: ReactNode;
   parsedQuery?: string;
   parserVersion?: string;
   searchLocation?: string;
@@ -63,6 +66,8 @@ type PublicSearchHeaderProps = {
 };
 
 export function PublicSearchHeader({
+  searchText,
+  activeFilters,
   parsedQuery,
   parserVersion,
   searchLocation,
@@ -222,6 +227,10 @@ export function PublicSearchHeader({
         <MobileNavigation isSignedIn={isSignedIn} className="xl:hidden" />
         </div>
         <form action={marciEnabled ? "/api/marci/search" : "/search"} method={marciEnabled ? "post" : "get"} className="ac-search-bar">
+          {marciEnabled && searchText !== undefined ? <>
+            <input type="hidden" name="searchSummary" value={searchText} />
+            <input type="hidden" name="criteriaQuery" value={defaultLocation} />
+          </> : null}
           {manualSearch ? <input type="hidden" name="manual" value="1" /> : null}
           {parsedQuery !== undefined ? <input type="hidden" name="parsedQ" value={parsedQuery} /> : null}
           {parserVersion ? <input type="hidden" name="parseVersion" value={parserVersion} /> : null}
@@ -242,10 +251,11 @@ export function PublicSearchHeader({
             <span className="sr-only">Describe the location and care you need</span>
             <MapPin aria-hidden="true" className="ac-search-bar-location-icon shrink-0" size={18} />
             <SearchExampleInput
+              key={marciEnabled ? searchText ?? defaultLocation : defaultLocation}
               enabled={marciEnabled}
               searchType={isContinuedCare ? "continued_care" : "sober_living"}
               className="!min-h-0 min-w-0 flex-1 appearance-none !border-0 !bg-transparent !p-0 text-base xl:text-sm font-medium !shadow-none outline-none placeholder:text-muted-foreground focus:!border-0 focus:!shadow-none focus:ring-0"
-              defaultValue={defaultLocation}
+              defaultValue={marciEnabled ? searchText ?? defaultLocation : defaultLocation}
               name="q"
               maxLength={500}
               placeholder={marciEnabled ? "Describe what you need" : "City, state, or name"}
@@ -369,6 +379,7 @@ export function PublicSearchHeader({
               </label>
             </SearchFilterPanel>
           ) : null}
+          {activeFilters ? <div className="ac-search-bar-chips">{activeFilters}</div> : null}
         </form>
         <Link
           className={cn(

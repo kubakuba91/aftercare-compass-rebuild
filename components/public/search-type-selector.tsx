@@ -1,6 +1,7 @@
 "use client";
 
 import type { ChangeEvent } from "react";
+import { prepareSearchSubmission } from "@/lib/search-summary";
 
 export function SearchTypeSelector({ defaultType, showFilters }: { defaultType: string; showFilters: boolean }) {
   function changeType(event: ChangeEvent<HTMLInputElement>) {
@@ -8,10 +9,12 @@ export function SearchTypeSelector({ defaultType, showFilters }: { defaultType: 
     if (!form) return;
     const params = new URLSearchParams();
     for (const [key, value] of new FormData(form)) {
-      if (typeof value === "string" && value) params.append(key, value);
+      if (typeof value === "string" && (value || key === "criteriaQuery" || key === "searchSummary")) params.append(key, value);
     }
-    // These criteria belong to the previous program type.
-    for (const key of ["delivery", "virtualState", "minPrice", "maxPrice", "amenity", "levelOfCare", "clinicalFocus", "insurance", "duration", "page", "selected", "cursor"]) {
+    const prepared = prepareSearchSubmission(params);
+    if (prepared.unified) params.set("marci", "1");
+    // Keep preferences visible; the destination validates them for its category.
+    for (const key of ["page", "selected", "cursor"]) {
       params.delete(key);
     }
     params.set("type", event.currentTarget.value);

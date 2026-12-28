@@ -1,0 +1,20 @@
+{
+  "repository": "Sombahde/PathOS",
+  "tree": "952d3d191eed067592d3d2a3ca0ded3d6d3a7512",
+  "note": "Unchanged pinned PathOS source. Aftercare search hosting and event extension are separate; no upstream changes.",
+  "sha256": {
+    "schema.ts": "cf9d1e763b58bfc43eb3cc547d6bcd407f595d52d1d7bc3b917c237c5215c354",
+    "evidence.ts": "b723a8322c24d140f3047451cf6b6ff29028ac0e55f31e64a7738ccd349b946b",
+    "identity.ts": "20cf33a9f89226b029998713921113fca742f8a8719cf37d5c90942274958e43",
+    "sensitive.ts": "4b2d147de3de289983fe3e255f02928cc930c901486e58704fb0d88e8e9f042c",
+    "json.ts": "9d8edf3e20327a7d3213ff3fc6c5eee16163c74450f62e07180e0d7f2066cada",
+    "contract.ts": "796f2c3463852e4e8be724fa7df17cd32f34a915f57bfbca884fe48f2292cd29",
+    "http.ts": "8683887d56a3c9b30268cb1e66d5704e4157951dac71826932e29ef23d7fac96",
+    "cli.ts": "6f22e8150851dfe023cc3db39b81e1dcf03f30febaf1c910467a255c6922f36f",
+    "engine.ts": "48428e00274d56e0e6b9512d7560e498512ed02e2e4bff5ff0322bd193c0fed0",
+    "replay.ts": "7b9bf5110a4abb23d85055e5e385724574a23fced48b4a660d6f775cf22870f2",
+    "config.ts": "ed6f6b55188ebbdbd4ceceb8007200c794faeef6ebf3acd2d9e4f3c5acd821ea",
+    "store.ts": "d65ecd7940454dbe59383ce7896fc5f434cf51527ee7ef3e3057d291af6dda76",
+    "bootstrap.ts": "740da040ae369b94ab7dc8b20605c36ba21581f8d036f0ee6ebb3e575022116e"
+  }
+}

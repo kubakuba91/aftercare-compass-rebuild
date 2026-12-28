@@ -1,0 +1,8 @@
+{
+  "organizationId": "aftercare-search",
+  "catalogueVersion": "aftercare-search-1",
+  "sourceSha256": "a6441a245bb6efb575b5c17b5b1a139b40b29e159cea02b76dff4ad794a88b5d",
+  "snapshotAt": "2026-12-04T00:00:00Z",
+  "provenance": "Aftercare search tracking extension v1. Published listing facts remain in Aftercare; no capabilities or claims are authorized.",
+  "capabilities": []
+}

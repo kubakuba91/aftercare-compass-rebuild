@@ -21,6 +21,14 @@ import { dashboardAppUrl } from "@/lib/app-urls";
 import { cn } from "@/lib/utils";
 
 type PublicSearchHeaderProps = {
+  parsedQuery?: string;
+  parserVersion?: string;
+  searchLocation?: string;
+  searchKeywords?: string;
+  readOnlyConnector?: boolean;
+  matAny?: boolean;
+  insuranceAny?: boolean;
+  marci?: boolean;
   sort?: string;
   isSignedIn?: boolean;
   defaultType?: string;
@@ -53,6 +61,14 @@ type PublicSearchHeaderProps = {
 };
 
 export function PublicSearchHeader({
+  parsedQuery,
+  parserVersion,
+  searchLocation,
+  searchKeywords,
+  readOnlyConnector = false,
+  matAny = false,
+  insuranceAny = false,
+  marci = false,
   sort,
   isSignedIn = false,
   defaultType = "",
@@ -83,6 +99,7 @@ export function PublicSearchHeader({
   insuranceOptions: availableInsuranceOptions = [...insuranceOptions],
   verified = false
 }: PublicSearchHeaderProps) {
+  const marciEnabled = process.env.NODE_ENV !== "production" || process.env.MARCI_SEARCH_ENABLED === "true";
   const isContinuedCare = defaultType === "continued_care";
   const durationOptions = isContinuedCare ? continuedCareDurationOptions : averageLengthOptions;
   const searchFilterByKey = new Map(searchFilterSettings.map((setting) => [setting.key, setting]));
@@ -92,11 +109,13 @@ export function PublicSearchHeader({
     searchFilterByKey.has("price") && !isContinuedCare && (minPrice !== undefined || maxPrice !== undefined) ? 1 : 0,
     searchFilterByKey.has("distance") && radiusMiles !== undefined ? 1 : 0,
     searchFilterByKey.has("duration") ? duration.length : 0,
-    isContinuedCare ? 0 : amenities.length,
+    amenities.length,
     mat.length,
-    isContinuedCare ? levelsOfCare.length : 0,
+    matAny ? 1 : 0,
+    insuranceAny ? 1 : 0,
+    levelsOfCare.length,
     isContinuedCare ? clinicalFocus.length : 0,
-    isContinuedCare ? insurance.length : 0,
+    insurance.length,
     isContinuedCare && delivery ? 1 : 0,
     isContinuedCare && virtualState ? 1 : 0,
     verified ? 1 : 0
@@ -129,6 +148,12 @@ export function PublicSearchHeader({
     }
 
     if (setting.key === "price" && !isContinuedCare) {
+      if (readOnlyConnector) return (
+        <label className="grid gap-2 text-sm font-medium" key={setting.key}>
+          Maximum weekly price
+          <input className="min-h-10 rounded-md border border-border px-3 text-sm" defaultValue={maxPrice ?? ""} min="0" max="100000" name="maxPrice" placeholder="$ per week" type="number" />
+        </label>
+      );
       return (
         <div className="grid gap-2" key={setting.key}>
           <span className="text-sm font-medium">{requiredLabel(setting.label, setting.isRequired)}</span>
@@ -193,19 +218,31 @@ export function PublicSearchHeader({
         </Link>
         <MobileNavigation isSignedIn={isSignedIn} className="xl:hidden" />
         </div>
-        <form action="/search" className="ac-search-bar">
+        <form action={marciEnabled ? "/api/marci/search" : "/search"} method={marciEnabled ? "post" : "get"} className="ac-search-bar">
+          {parsedQuery !== undefined ? <input type="hidden" name="parsedQ" value={parsedQuery} /> : null}
+          {parserVersion ? <input type="hidden" name="parseVersion" value={parserVersion} /> : null}
+          {insuranceAny && !insurance.length ? <input type="hidden" name="insuranceAny" value="yes" /> : null}
+          {matAny ? <input type="hidden" name="matAny" value="yes" /> : null}
+          {marci ? <input type="hidden" name="marci" value="1" /> : null}
           {sort && sort !== "recommended" ? <input type="hidden" name="sort" value={sort} /> : null}
           {(!showFilters || !isContinuedCare) && delivery ? <input type="hidden" name="delivery" value={delivery} /> : null}
           {(!showFilters || !isContinuedCare) && virtualState ? <input type="hidden" name="virtualState" value={virtualState} /> : null}
+          {isContinuedCare ? amenities.map(value => <input key={`preserved-amenity-${value}`} type="hidden" name="amenity" value={value} />) : null}
+          {!isContinuedCare ? levelsOfCare.map(value => <input key={`preserved-level-${value}`} type="hidden" name="levelOfCare" value={value} />) : null}
+          {readOnlyConnector && isContinuedCare && maxPrice !== undefined ? <input type="hidden" name="maxPrice" value={maxPrice} /> : null}
+          {!readOnlyConnector && !isContinuedCare ? insurance.map(value => <input key={`preserved-insurance-${value}`} type="hidden" name="insurance" value={value} />) : null}
+          {searchLocation ? <input type="hidden" name="searchLocation" value={searchLocation} /> : null}
+          {searchKeywords ? <input type="hidden" name="searchKeywords" value={searchKeywords} /> : null}
           <SearchTypeSelector defaultType={defaultType} showFilters={showFilters} />
           <label className="ac-search-bar-field">
-            <span className="sr-only">Search by city, state, or program name</span>
-            <MapPin aria-hidden="true" className="shrink-0 text-muted-foreground" size={18} />
+            <span className="sr-only">Describe the location and care you need</span>
+            <MapPin aria-hidden="true" className="ac-search-bar-location-icon shrink-0" size={18} />
             <input
               className="!min-h-0 min-w-0 flex-1 appearance-none !border-0 !bg-transparent !p-0 text-base xl:text-sm font-medium !shadow-none outline-none placeholder:text-muted-foreground focus:!border-0 focus:!shadow-none focus:ring-0"
               defaultValue={defaultLocation}
               name="q"
-              placeholder="City, state, or name"
+              maxLength={500}
+              placeholder={marciEnabled ? "Describe what you need" : "City, state, or name"}
             />
           </label>
           <button hidden type="submit">
@@ -213,6 +250,8 @@ export function PublicSearchHeader({
           </button>
           <button
             className="focus-ring ac-search-bar-filters"
+            formAction="/search"
+            formMethod="get"
             name="filters"
             type="submit"
             value={showFilters ? "0" : "1"}
@@ -240,14 +279,14 @@ export function PublicSearchHeader({
               {mat.map((value) => <input key={`mat-${value}`} name="mat" type="hidden" value={value} />)}
               {isContinuedCare ? levelsOfCare.map((value) => <input key={`level-${value}`} name="levelOfCare" type="hidden" value={value} />) : null}
               {isContinuedCare ? clinicalFocus.map((value) => <input key={`clinical-${value}`} name="clinicalFocus" type="hidden" value={value} />) : null}
-              {isContinuedCare ? insurance.map((value) => <input key={`insurance-${value}`} name="insurance" type="hidden" value={value} />) : null}
+              {isContinuedCare || readOnlyConnector ? insurance.map((value) => <input key={`insurance-${value}`} name="insurance" type="hidden" value={value} />) : null}
               {verified ? <input name="verified" type="hidden" value="yes" /> : null}
               {defaultAvailability === "available" ? <input name="availability" type="hidden" value="available" /> : null}
             </>
           ) : null}
           {showFilters ? (
             <SearchFilterPanel title={isContinuedCare ? "Continued Care Filters" : "Sober Living Filters"} clearHref={clearHref}>
-              {isContinuedCare ? <>
+              {isContinuedCare && !readOnlyConnector ? <>
                 <label className="grid gap-2 text-sm font-medium">Delivery
                   <select name="delivery" defaultValue={delivery}>
                     <option value="">In person or virtual</option>
@@ -263,7 +302,7 @@ export function PublicSearchHeader({
                 </label>
               </> : null}
               {searchFilterSettings.map(renderCoreFilter)}
-              <label className="grid gap-2 text-sm font-medium">
+              {!readOnlyConnector ? <label className="grid gap-2 text-sm font-medium">
                 Specialty Populations Served
                 <MultiSelectDropdown
                   closeOnSelect
@@ -272,17 +311,21 @@ export function PublicSearchHeader({
                   placeholder="Select specialty populations..."
                   selected={specialty}
                 />
-              </label>
+              </label> : null}
+              {readOnlyConnector && !isContinuedCare ? <label className="grid gap-2 text-sm font-medium">
+                Insurance / Payment Accepted
+                <MultiSelectDropdown name="insurance" options={availableInsuranceOptions} placeholder="Select insurance or payment..." selected={insurance} />
+              </label> : null}
               {isContinuedCare ? (
                 <>
                   <label className="grid gap-2 text-sm font-medium">
                     Levels of Care
                     <MultiSelectDropdown name="levelOfCare" options={availableLevelOfCareOptions} placeholder="Select levels of care..." selected={levelsOfCare} />
                   </label>
-                  <label className="grid gap-2 text-sm font-medium">
+                  {!readOnlyConnector ? <label className="grid gap-2 text-sm font-medium">
                     Clinical Focus
                     <MultiSelectDropdown name="clinicalFocus" options={availableClinicalFocusOptions} placeholder="Select clinical focus..." selected={clinicalFocus} />
-                  </label>
+                  </label> : null}
                   <label className="grid gap-2 text-sm font-medium">
                     Insurance / Payment Accepted
                     <MultiSelectDropdown name="insurance" options={availableInsuranceOptions} placeholder="Select insurance or payment..." selected={insurance} />
@@ -303,10 +346,10 @@ export function PublicSearchHeader({
                   selected={mat}
                 />
               </label>
-              <label className="flex items-center gap-2 text-sm font-medium">
+              {!readOnlyConnector ? <label className="flex items-center gap-2 text-sm font-medium">
                 <input defaultChecked={verified} name="verified" type="checkbox" value="yes" />
                 Is verified
-              </label>
+              </label> : null}
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input
                   defaultChecked={defaultAvailability === "available"}

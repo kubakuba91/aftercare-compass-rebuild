@@ -11,7 +11,7 @@ export function SearchTypeSelector({ defaultType, showFilters }: { defaultType: 
       if (typeof value === "string" && value) params.append(key, value);
     }
     // These criteria belong to the previous program type.
-    for (const key of ["delivery", "virtualState", "minPrice", "maxPrice", "amenity", "levelOfCare", "clinicalFocus", "insurance", "duration", "page", "selected"]) {
+    for (const key of ["delivery", "virtualState", "minPrice", "maxPrice", "amenity", "levelOfCare", "clinicalFocus", "insurance", "duration", "page", "selected", "cursor"]) {
       params.delete(key);
     }
     params.set("type", event.currentTarget.value);

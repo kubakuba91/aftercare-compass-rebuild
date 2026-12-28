@@ -5,12 +5,17 @@ export function removeSearchFilterHref(
 ) {
   const params = new URLSearchParams();
   for (const [name, raw] of Object.entries(query)) {
-    if (["page", "selected"].includes(name) || (key === "delivery" && name === "virtualState")) continue;
+    if (["page", "selected", "cursor"].includes(name) || (key === "delivery" && name === "virtualState")) continue;
     const values = Array.isArray(raw) ? raw : raw ? [raw] : [];
     for (const item of values) {
       if (name === key && (value === undefined || item === value)) continue;
       params.append(name, item);
     }
+  }
+  if (key === "searchLocation" || key === "searchKeywords") {
+    const remaining = params.get(key === "searchLocation" ? "searchKeywords" : "searchLocation") || "";
+    params.delete("searchLocation"); params.delete("searchKeywords");
+    params.set("q", remaining); params.set("parsedQ", remaining);
   }
   return `/search?${params.toString()}`;
 }

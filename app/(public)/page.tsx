@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isMarciReviewPreview } from "@/lib/marci/config";
 import { auth } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { normalizePhoneNumber } from "@/lib/phone";
@@ -20,6 +22,7 @@ export const dynamic = "force-dynamic";
 export const metadata = homeMetadata();
 
 export default async function HomePage() {
+  if (isMarciReviewPreview()) redirect("/search");
   const userId = hasValidClerkRuntimeConfig() ? (await auth()).userId : null;
 
   if (userId) {

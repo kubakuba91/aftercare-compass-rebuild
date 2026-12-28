@@ -5,6 +5,11 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   : undefined;
 
 const nextConfig: NextConfig = {
+  async headers() {
+    return process.env.VERCEL_ENV === "preview" && process.env.MARCI_REVIEW_MODE === "true"
+      ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
+      : [];
+  },
   serverExternalPackages: ["@google-analytics/data"],
   experimental: {
     serverActions: {

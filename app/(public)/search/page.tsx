@@ -1,7 +1,16 @@
+import { isInsuranceCoverage, insuranceOptionsForSelection } from "@/lib/marci/vocabulary";
+import { normalizeConnectedSearchQuery } from "@/lib/marci/normalize-query";
+import { redirect } from "next/navigation";
+import { hasDatabaseConfig } from "@/lib/database-status";
+import { isConnectedAftercareSearchEnabled } from "@/lib/marci/aftercare-client";
+import { ConnectedAftercareSearch } from "@/components/public/connected-aftercare-search";
+import { EditableSearchChip } from "@/components/public/editable-search-chip";
+import { searchMatchReasons } from "@/lib/marci/search";
+import { matOptions as knownMatOptions } from "@/lib/sober-living-onboarding";
 import { populationLabels, populationFilterValues } from "@/lib/population-labels";
 import { ContactProgramDialog } from "@/components/public/contact-program-dialog";
 import { removeSearchFilterHref } from "@/lib/search-filter-chips";
-import { parseSearchLocation, searchLocationWhere, removeSearchStateHref } from "@/lib/search-location";
+import { parseSearchLocation, searchLocationWhere } from "@/lib/search-location";
 import { virtualStates, isVirtualOnly, coverageLabel, virtualSearchSelection } from "@/lib/virtual-care";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
@@ -25,8 +34,8 @@ import { Card } from "@/components/ui/card";
 import { hasValidClerkRuntimeConfig } from "@/lib/clerk-config";
 import { canDisplayVerifiedBadge, canUseLiveAvailability, canSubmitReferrals, canReceiveDirectReferrals } from "@/lib/feature-gates";
 import { geocodeSearchQuery } from "@/lib/geocoding";
-import { getActiveProfileOptionValues } from "@/lib/profile-options";
-import { getSearchFilterSettings } from "@/lib/search-filter-settings";
+import { profileOptionCategories, profileOptionCategoryKeys, type ProfileOptionCategory, getActiveProfileOptionValues } from "@/lib/profile-options";
+import { defaultSearchFilterSetting, searchFilterKeys, getSearchFilterSettings } from "@/lib/search-filter-settings";
 import { prisma } from "@/lib/prisma";
 import { approximatePublicPoint, milesBetween, searchCenterFromQuery } from "@/lib/public-location";
 import { profilePlaceholderAlt, profilePlaceholderImage } from "@/lib/public-profile-placeholder";
@@ -124,6 +133,16 @@ export default async function SearchPage({
   searchParams: Promise<{
     delivery?: string;
     virtualState?: string;
+    marci?: string;
+    marciMode?: string;
+    marciNotice?: string;
+    cursor?: string;
+    matAny?: string;
+    insuranceAny?: string;
+    searchLocation?: string;
+    searchKeywords?: string;
+    parsedQ?: string;
+    parseVersion?: string;
     q?: string | string[];
     type?: string | string[];
     population?: string | string[];
@@ -145,11 +164,21 @@ export default async function SearchPage({
     sort?: string | string[];
   }>;
 }) {
-  const [query, session] = await Promise.all([
-    searchParams,
-    hasValidClerkRuntimeConfig() ? auth() : Promise.resolve({ userId: null })
-  ]);
-  const appUser = session.userId
+  const query = await searchParams;
+  // The explicit local API mode never initializes a database read, including
+  // auth/favorites/options. Production keeps its existing search data path.
+  if (isConnectedAftercareSearchEnabled()) {
+    const normalized = await normalizeConnectedSearchQuery(query);
+    if (normalized) redirect(normalized);
+    return <ConnectedAftercareSearch query={query} />;
+  }
+  if (process.env.MARCI_SEARCH_ENABLED === "true") {
+    const normalized = await normalizeConnectedSearchQuery(query);
+    if (normalized) redirect(normalized);
+  }
+  const session = hasValidClerkRuntimeConfig() ? await auth() : { userId: null };
+  const localWithoutData = process.env.NODE_ENV === "development" && !hasDatabaseConfig();
+  const appUser = session.userId && !localWithoutData
     ? await prisma.user.findUnique({
         where: { clerkUserId: session.userId },
         select: {
@@ -169,13 +198,15 @@ export default async function SearchPage({
     appUser?.role === Role.referent_admin || appUser?.role === Role.referent_manager;
   const favoriteProfileIds = new Set(appUser?.favorites.map((favorite) => favorite.profileId) ?? []);
   const q = firstFromQuery(query.q)?.trim() || "";
-  const searchLocation = parseSearchLocation(q);
+  const locationText = firstFromQuery(query.searchLocation)?.trim() || q;
+  const searchLocation = parseSearchLocation(locationText);
+  const searchKeywords = firstFromQuery(query.searchKeywords)?.trim() || "";
   const rawType = firstFromQuery(query.type);
   const type = rawType === "continued_care" ? "continued_care" : "sober_living";
   if (type !== "continued_care") { query.delivery = undefined; query.virtualState = undefined; }
   const [profileOptions, searchFilterSettings] = await Promise.all([
-    getActiveProfileOptionValues(type),
-    getSearchFilterSettings({ includeInactive: false, profileType: type })
+    localWithoutData ? Promise.resolve(Object.fromEntries(profileOptionCategoryKeys().map(key => [key, [...profileOptionCategories[key].defaults]])) as Record<ProfileOptionCategory, string[]>) : getActiveProfileOptionValues(type),
+    localWithoutData ? Promise.resolve(searchFilterKeys().map(key => defaultSearchFilterSetting(key))) : getSearchFilterSettings({ includeInactive: false, profileType: type })
   ]);
   const searchFilterByKey = new Map(searchFilterSettings.map((setting) => [setting.key, setting]));
   const populationSetting = searchFilterByKey.get("population");
@@ -207,19 +238,31 @@ export default async function SearchPage({
   const durations = durationSetting
     ? durationSetting.selectionMode === "multiple" ? requestedDurations : requestedDurations.slice(0, 1)
     : [];
-  const amenities = type === "sober_living" ? valuesFromQuery(query.amenity).filter((value) =>
-    profileOptions.amenities.includes(value)
-  ) : [];
+  const amenities = valuesFromQuery(query.amenity).filter(value => profileOptions.amenities.includes(value));
+  const matAny = query.matAny === "yes";
+  let needsClarification = query.marciNotice === "clarify" || query.marciNotice === "unavailable";
   const mat = valuesFromQuery(query.mat).filter((value) => profileOptions.matAccepted.includes(value));
-  const levelsOfCare = type === "continued_care" ? valuesFromQuery(query.levelOfCare).filter((value) =>
-    profileOptions.levelsOfCare.includes(value)
-  ) : [];
+  // A parsed requirement must never disappear because an administrator disabled
+  // a filter or a supported option changed after interpretation.
+  if (query.marci === "1" && (
+    valuesFromQuery(query.population).length !== population.length ||
+    valuesFromQuery(query.mat).length !== mat.length ||
+    query.maxPrice !== undefined && maxPrice === undefined
+  )) needsClarification = true;
+  const levelsOfCare = valuesFromQuery(query.levelOfCare).filter(value => profileOptions.levelsOfCare.includes(value));
   const clinicalFocus = type === "continued_care" ? valuesFromQuery(query.clinicalFocus).filter((value) =>
     profileOptions.clinicalFocus.includes(value)
   ) : [];
-  const insurance = type === "continued_care" ? valuesFromQuery(query.insurance).filter((value) =>
-    profileOptions.insuranceAccepted.includes(value)
-  ) : [];
+  const selectedInsurance = valuesFromQuery(query.insurance);
+  const insuranceAny = query.insuranceAny === "yes" && !selectedInsurance.length;
+  const insurance = insuranceAny ? profileOptions.insuranceAccepted.filter(isInsuranceCoverage)
+    : [...new Set(selectedInsurance.flatMap(value => insuranceOptionsForSelection(value, profileOptions.insuranceAccepted)))];
+  if (query.marci === "1" && (
+    valuesFromQuery(query.amenity).length !== amenities.length ||
+    valuesFromQuery(query.levelOfCare).length !== levelsOfCare.length ||
+    selectedInsurance.some(value => !insuranceOptionsForSelection(value, profileOptions.insuranceAccepted).length) ||
+    insuranceAny && !insurance.length
+  )) needsClarification = true;
   const verified = firstFromQuery(query.verified) === "yes";
   const availability = firstFromQuery(query.availability) === "available" ? "available" : "";
   const showFilters = firstFromQuery(query.filters) === "1";
@@ -273,6 +316,9 @@ export default async function SearchPage({
     andFilters.push({ amenities: { hasSome: amenities } });
   }
 
+  if (needsClarification) andFilters.push({ id: { in: [] } });
+  if (matAny) andFilters.push({ matAccepted: { hasSome: [...knownMatOptions] } });
+
   if (mat.length) {
     andFilters.push({ matAccepted: { hasSome: mat } });
   }
@@ -320,16 +366,20 @@ export default async function SearchPage({
 
   const matchedVirtualState = parseSearchLocation(query.virtualState || q)?.state.coverage;
   const appliedLocation = !radiusCenter && !query.virtualState ? searchLocation : null;
-  const filterChips: Array<{ label: string; href: string }> = [];
-  const addChip = (key: string, label: string, value?: string) => filterChips.push({ label, href: removeSearchFilterHref(query, key, value) });
-  if (appliedLocation) filterChips.push({ label: `State: ${appliedLocation.state.name}`, href: removeSearchStateHref(query, appliedLocation) });
-  else if (q && !query.virtualState) addChip("q", `Search: ${q}`);
+  const filterChips: Array<{ label: string; href: string; filterKey: string; value: string }> = [];
+  const addChip = (key: string, label: string, value?: string) => filterChips.push({ label, filterKey: key, value: value ?? firstFromQuery(query[key as keyof typeof query]) ?? "", href: removeSearchFilterHref(query, key, value) });
+  if (appliedLocation) addChip(query.searchLocation ? "searchLocation" : "q", `Location: ${locationText}`);
+  else if (q && !query.virtualState && !searchKeywords) addChip("q", `Search: ${q}`);
+  if (searchKeywords) addChip("searchKeywords", `Program name: ${searchKeywords}`);
   for (const [key, label, values] of [
     ["population", "Population", population], ["specialty", "Specialty", specialty],
     ["duration", "Duration", durations], ["amenity", "Amenity", amenities],
     ["mat", "MAT", mat], ["levelOfCare", "Level of care", levelsOfCare],
-    ["clinicalFocus", "Clinical focus", clinicalFocus], ["insurance", "Insurance", insurance]
+    ["clinicalFocus", "Clinical focus", clinicalFocus], ["insurance", "Insurance", selectedInsurance]
   ] as const) for (const value of values) addChip(key, `${label}: ${value}`, value);
+  if (query.marci === "1") addChip("type", `Program: ${type === "sober_living" ? "Sober living" : "Continued care"}`);
+  if (matAny) addChip("matAny", "MAT: Documented acceptance");
+  if (insuranceAny) addChip("insuranceAny", "Insurance accepted", "yes");
   if (minPrice !== undefined) addChip("minPrice", `Min: $${minPrice}/week`);
   if (maxPrice !== undefined) addChip("maxPrice", `Max: $${maxPrice}/week`);
   if (radiusMiles) addChip("radius", `Within ${radiusMiles} mi`);
@@ -352,6 +402,10 @@ export default async function SearchPage({
     });
   }
 
+  if (searchKeywords && appliedLocation) andFilters.push({ OR: [
+    { programName: { contains: searchKeywords, mode: Prisma.QueryMode.insensitive } },
+    { description: { contains: searchKeywords, mode: Prisma.QueryMode.insensitive } }
+  ] });
   if (query.delivery === "virtual") andFilters.push({ type: ProfileType.continued_care, telehealthMode: "Virtual only" });
   if (query.delivery === "in-person") andFilters.push({ OR: [{ telehealthMode: null }, { telehealthMode: { not: "Virtual only" } }] });
   if (query.virtualState && (virtualStates as readonly string[]).includes(query.virtualState)) andFilters.push({ statesServed: { has: query.virtualState } });
@@ -422,7 +476,7 @@ export default async function SearchPage({
   } satisfies Prisma.AftercareProfileFindManyArgs;
   const needsGlobalRanking = Boolean(radiusCenter) || sort === "recommended";
   const [rawProfiles, databaseTotal] = await Promise.all([
-    prisma.aftercareProfile.findMany({
+    localWithoutData ? Promise.resolve([]) : prisma.aftercareProfile.findMany({
       where, orderBy: profileQuery.orderBy,
       ...(needsGlobalRanking ? {} : {skip: offset, take: SEARCH_PAGE_SIZE}),
       select: {
@@ -433,7 +487,7 @@ export default async function SearchPage({
         organization: profileQuery.select.organization
       }
     }),
-    radiusCenter ? Promise.resolve(null) : prisma.aftercareProfile.count({ where })
+    localWithoutData ? Promise.resolve(0) : radiusCenter ? Promise.resolve(null) : prisma.aftercareProfile.count({ where })
   ]);
   const radiusMatches = radiusMiles && radiusCenter && !query.virtualState
     ? rawProfiles
@@ -475,6 +529,9 @@ export default async function SearchPage({
   return (
     <>
       <PublicSearchHeader
+        matAny={matAny}
+        insuranceAny={insuranceAny}
+        marci={query.marci === "1"}
         sort={sort}
         delivery={query.delivery}
         virtualState={query.virtualState}
@@ -483,10 +540,14 @@ export default async function SearchPage({
         clearHref={`/search?type=${type}`}
         defaultAvailability={availability}
         defaultLocation={q}
+        searchLocation={firstFromQuery(query.searchLocation)}
+        searchKeywords={searchKeywords}
+        parsedQuery={firstFromQuery(query.parsedQ)}
+        parserVersion={firstFromQuery(query.parseVersion)}
         defaultType={type}
         duration={durations}
         isSignedIn={isSignedIn}
-        insurance={insurance}
+        insurance={selectedInsurance}
         insuranceOptions={profileOptions.insuranceAccepted}
         clinicalFocus={clinicalFocus}
         clinicalFocusOptions={profileOptions.clinicalFocus}
@@ -507,17 +568,20 @@ export default async function SearchPage({
       />
       <main className="bg-[#f4f3ef]">
         <div className="shell py-8">
+        {needsClarification ? <div className="mb-4 rounded-lg border border-primary/10 bg-white p-4 text-sm" role="alert">
+          <p className="font-semibold">{query.marciNotice === "unavailable" ? "Search is temporarily unavailable" : "Let’s adjust your search"}</p>
+          <p className="mt-1 text-muted-foreground">{query.marciNotice === "unavailable" ? "We couldn’t interpret your search right now. Try again, or enter a city and state and choose your filters." : "We couldn’t use every detail in your search. Try a city and state with a few key needs, or choose your filters."}</p>
+          <Link className="mt-2 inline-block underline" href={removeSearchFilterHref({ ...query, filters: "1" }, "marciNotice")}>Choose filters manually</Link>
+        </div> : null}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-black/5 pb-4">
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#17212b]">
-            {totalListings.toLocaleString("en-US")} {type === "sober_living" ? (totalListings === 1 ? "home" : "homes") : (totalListings === 1 ? "program" : "programs")}
+            {localWithoutData ? "Search preview · " : ""}{totalListings.toLocaleString("en-US")} {type === "sober_living" ? (totalListings === 1 ? "home" : "homes") : (totalListings === 1 ? "program" : "programs")}
             {query.virtualState ? ` serving ${query.virtualState}` : radiusCenter ? ` near ${q}` : appliedLocation ? ` in ${appliedLocation.city ? `${appliedLocation.city}, ` : ""}${appliedLocation.state.name}` : " in your search"}
           </h1>
           <div className="min-w-0 flex-1 basis-64">
           {filterChips.length ? (
             <nav aria-label="Active search filters" className="flex flex-wrap items-center gap-2">
-              {filterChips.map(chip => <Link key={chip.label} className="focus-ring inline-flex max-w-full items-center gap-2 rounded-md border border-black/10 bg-white px-2.5 py-1 text-sm text-[#17212b]" href={chip.href} aria-label={`Remove filter: ${chip.label}`}>
-                {chip.label}<span aria-hidden="true" className="shrink-0">×</span>
-              </Link>)}
+              {filterChips.map(chip => <EditableSearchChip key={chip.label} {...chip} query={query} options={chip.filterKey === "population" ? populationLabels(profileOptions.populationServed) : chip.filterKey === "mat" ? profileOptions.matAccepted : chip.filterKey === "matAny" ? [...knownMatOptions] : chip.filterKey === "type" ? ["sober_living", "continued_care"] : undefined} />)}
               <Link className="focus-ring rounded px-2 py-1 text-sm font-medium text-primary underline" href={`/search?type=${type}`}>Clear all</Link>
             </nav>
           ) : null}
@@ -543,10 +607,13 @@ export default async function SearchPage({
             totalCount={totalListings}>
           {profiles.length ? (
             profiles.map((profile, index) => {
+              const matchReasons = searchMatchReasons(profile, { type: query.marci === "1" ? type : undefined, location: appliedLocation && !isVirtualOnly(profile) ? locationText : undefined, population, mat, matAny, maxPrice });
+              for (const value of profile.insuranceAccepted.filter(value => insurance.includes(value))) matchReasons.push(`Reports accepting ${value}`);
+              const populationSummary = Array.from(new Set([...populationLabels(profile.populationServedOptions), ...profile.specialtyPopulations]
+                .map(value => value.trim()).filter(Boolean)))
+                .map(value => value === "Adults (18+)" ? "Adults 18+" : value).join(" · ");
               const offerings = compactItems(
                 [
-                  ...populationLabels(profile.populationServedOptions),
-                  ...profile.specialtyPopulations,
                   ...profile.certificationsHeld,
                   ...(profile.type === ProfileType.sober_living ? [] : profile.accreditations),
                   ...(profile.type === ProfileType.sober_living ? profile.recoverySupportServices : profile.clinicalFocus)
@@ -628,6 +695,7 @@ export default async function SearchPage({
                         {showVerifiedBadge ? <TrustBadge compact isVerified verificationTier={profile.verificationTier} /> : null}
                         {availabilityLabel !== "Call for availability" ? <Badge tone="availability">{availabilityLabel}</Badge> : null}
                         </div>
+                      {populationSummary ? <p className="text-sm text-muted-foreground">{populationSummary}</p> : null}
                       {locationLabel ? <p className="search-result-location">
                         <MapPin aria-hidden="true" size={15} />{locationLabel}
                         {distance !== null && Number.isFinite(distance) ? <span aria-label={`Approximately ${distance.toFixed(1)} miles from search location`}>· ~{distance.toFixed(1)} mi from search location</span> : null}
@@ -650,6 +718,10 @@ export default async function SearchPage({
                       {offerings.visible.length ? <div className="flex flex-wrap gap-1.5">
                         {offerings.visible.map(item => <Tag key={item} variant="secondary">{item}</Tag>)}
                         {offerings.hiddenCount ? <span className="px-1 py-0.5 text-xs font-medium text-primary">+{offerings.hiddenCount} more</span> : null}
+                      </div> : null}
+                      {matchReasons.length ? <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
+                        <p className="font-semibold">Why this matches</p>
+                        <ul className="mt-1 grid gap-1">{matchReasons.map(reason => <li key={reason} className="flex gap-2"><Check aria-hidden="true" size={15} className="mt-0.5 shrink-0" />{reason}</li>)}</ul>
                       </div> : null}
                       {description ? <p className="search-result-description">{description}</p> : null}
                       {amenitySummary.visible.length ? <p className="search-result-amenities">
@@ -685,15 +757,15 @@ export default async function SearchPage({
             })
           ) : (
             <Card>
-              <h2 className="text-xl font-semibold">No matching listings yet</h2>
+              <h2 className="text-xl font-semibold">{localWithoutData ? "Local listing data is not connected" : "No matching listings yet"}</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Try a broader search or check back as more providers publish profiles.
+                {localWithoutData ? "You can try the search and adjust filters here. Real provider results and match explanations require the app’s permitted local listing connection. No listings were queried, and this does not mean there are no matching homes." : "No published listings meet all current filters. Edit a filter above or change the location. Medication and population requirements stay in place until you change them."}
               </p>
             </Card>
           )}
           </LoadMoreListings>
         </div>
-        {virtualSearch ? null : <PaginatedLocationMap key={pagesKey} searchKey={pagesKey} page={page}
+        {virtualSearch || localWithoutData ? null : <PaginatedLocationMap key={pagesKey} searchKey={pagesKey} page={page}
           listings={profiles.filter((profile) => !isVirtualOnly(profile)).map((profile) => ({
             id: profile.id,
             slug: profile.slug,

@@ -1,3 +1,4 @@
+import { isMarciReviewPreview } from "@/lib/marci/config";
 import type { MetadataRoute } from "next";
 import { publicSeoUrl } from "@/lib/profile-seo";
 
@@ -22,6 +23,7 @@ const answerEngineCrawlers = [
 ];
 
 export default function robots(): MetadataRoute.Robots {
+  if (isMarciReviewPreview()) return { rules: { userAgent: "*", disallow: "/" } };
   const publicRule = { allow: "/", disallow: privatePaths };
   return {
     rules: [{ userAgent: "*", ...publicRule }, ...answerEngineCrawlers.map((userAgent) => ({ userAgent, ...publicRule }))],

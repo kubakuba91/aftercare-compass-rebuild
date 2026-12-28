@@ -1,0 +1,7 @@
+{
+  "organizationId": "aftercare-search",
+  "policyVersion": "aftercare-search-1",
+  "enabledActionTypes": [],
+  "approvalActionTypes": [],
+  "authorizationTtlSeconds": 60
+}

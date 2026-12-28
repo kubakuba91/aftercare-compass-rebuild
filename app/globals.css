@@ -106,12 +106,14 @@ body {
   margin: 0 auto;
 }
 
+:root[data-pointer-focus] :focus { outline: none; }
+
 .focus-ring {
   box-shadow: none;
   outline: none;
 }
 
-.focus-ring:focus-visible {
+:root:not([data-pointer-focus]) .focus-ring:focus-visible {
   box-shadow: 0 0 0 3px rgb(from var(--focus) r g b / 0.24);
   outline: 2px solid rgb(from var(--focus) r g b / 0.55);
   outline-offset: 3px;
@@ -234,9 +236,9 @@ select {
   padding-right: 2.5rem;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
-select:focus,
-textarea:focus {
+:root:not([data-pointer-focus]) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus-visible,
+:root:not([data-pointer-focus]) select:focus-visible,
+:root:not([data-pointer-focus]) textarea:focus-visible {
   border-color: var(--primary);
   box-shadow:
     var(--control-shadow),
@@ -266,8 +268,9 @@ input[type="checkbox"] {
     box-shadow 150ms ease;
 }
 
-.ac-multiselect[open],
-.ac-multiselect:focus-within {
+.ac-multiselect[open] { border-color: var(--primary); }
+
+:root:not([data-pointer-focus]) .ac-multiselect:focus-within {
   border-color: var(--primary);
   box-shadow:
     var(--control-shadow),
@@ -720,7 +723,7 @@ dialog::backdrop {
 /* One semantic link covers the card; independent controls sit above it. */
 .search-result-title::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
 .search-result-title:focus-visible { outline: none; }
-.search-result-title:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -3px; }
+:root:not([data-pointer-focus]) .search-result-title:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -3px; }
 .search-result-footer > button,
 .search-result-footer > div > div > button,
 .search-result-call,
@@ -819,7 +822,7 @@ dialog::backdrop {
 .ac-search-tabs { display: flex; gap: 4px; min-width: 0; margin: 0; padding: 0 10px; border: 0; border-bottom: 1px solid var(--separator); }
 .ac-search-tab { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 22px; border-bottom: 3px solid transparent; color: var(--muted-foreground); font-size: 14px; font-weight: 650; cursor: pointer; }
 .ac-search-tab:has(:checked) { border-bottom-color: var(--primary); color: var(--heading); }
-.ac-search-tab:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -5px; }
+:root:not([data-pointer-focus]) .ac-search-tab:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: -5px; }
 .ac-hero-overlay { background: linear-gradient(90deg, rgb(10 24 48 / 94%) 0%, rgb(10 24 48 / 82%) 48%, rgb(10 24 48 / 32%) 100%); }
 .ac-hero-search { max-width: 640px; margin-top: 32px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--foreground); box-shadow: 0 10px 30px rgb(16 25 94 / 0.06); }
 .ac-hero-search-row { display: flex; align-items: center; gap: 12px; padding: 16px; }
@@ -848,9 +851,25 @@ dialog::backdrop {
 .ac-search-segments { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 12px; background: var(--surface-secondary); }
 .ac-search-segment { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px; border-radius: 9px; color: var(--muted-foreground); font-size: 14px; font-weight: 650; text-align: center; cursor: pointer; }
 .ac-search-segment:has(:checked) { background: var(--primary); color: var(--primary-foreground); box-shadow: var(--control-shadow); }
-.ac-search-segment:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ac-search-bar-field { display: flex; grid-column: 1 / -1; min-width: 0; min-height: 44px; align-items: center; gap: 8px; padding: 0 12px; border-radius: 8px; }
-.ac-search-bar-field:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; }
+:root:not([data-pointer-focus]) .ac-search-segment:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The whole field carries its active state; the text input stays visually flat. */
+.ac-search-bar-field { --search-field-background: var(--surface); display: flex; grid-column: 1 / -1; min-width: 0; min-height: 44px; align-items: center; gap: 10px; padding: 0 12px; border-radius: 10px; background: var(--search-field-background); transition: background-color 150ms ease; cursor: text; }
+.ac-search-bar-location-icon { color: var(--muted-foreground); transition: color 150ms ease; }
+.ac-search-bar-field:hover { --search-field-background: #f7f7fa; }
+.ac-search-bar-field:has(input:not(:placeholder-shown)) { --search-field-background: #f4f4f8; }
+.ac-search-bar-field:focus-within { --search-field-background: #eeeff6; }
+.ac-search-bar-field:focus-within .ac-search-bar-location-icon,
+.ac-search-bar-field:has(input:not(:placeholder-shown)) .ac-search-bar-location-icon { color: var(--primary); }
+.ac-search-bar-field input { border-radius: 0 !important; caret-color: var(--primary); }
+.ac-search-bar-field input::selection { background: #dce0f1; color: var(--foreground); }
+/* Mask the browser's autofill patch so it blends into the full field surface. */
+.ac-search-bar-field input:is(:autofill, :-webkit-autofill) {
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-box-shadow: inset 0 0 0 1000px var(--search-field-background) !important;
+  box-shadow: inset 0 0 0 1000px var(--search-field-background) !important;
+}
+:root:not([data-pointer-focus]) .ac-search-bar-field:focus-within,
+:root:not([data-pointer-focus]) .ac-hero-search-field:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; }
 .ac-search-bar-filters { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; font-weight: 650; }
 .ac-search-bar-filters:hover { background: var(--surface-secondary); }
 .ac-search-bar-submit { min-height: 44px; border-radius: 10px; }
@@ -888,3 +907,7 @@ a.ac-nav-menu-link.focus-ring:hover { transform: none; }
 
 /* Match the public navigation bar to the warm homepage background. */
 .ac-marketing-header { background: var(--background); }
+
+/* Numbered public-location pins correspond to the visible search cards. */
+.leaflet-container .ac-review-map-pin { display: grid; place-items: center; border: 3px solid white; border-radius: 50%; background: var(--primary); color: white; box-shadow: 0 2px 6px rgb(0 0 0 / 24%); font: 700 12px/1 sans-serif; }
+.leaflet-container .ac-review-map-pin.is-selected { background: #0f766e; box-shadow: 0 0 0 4px rgb(15 118 110 / 20%); }

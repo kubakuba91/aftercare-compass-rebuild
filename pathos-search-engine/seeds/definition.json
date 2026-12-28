@@ -1,0 +1,21 @@
+{
+  "organizationId": "aftercare-search",
+  "definitionId": "aftercare.search",
+  "definitionVersion": "1.0.0",
+  "triggerKinds": [
+    "search_opened"
+  ],
+  "ownerPrincipalId": "aftercare-owner",
+  "objective": "Record bounded anonymous search activity. No clinical decision, contact delivery or placement is asserted.",
+  "allowedCapabilityIds": [],
+  "policyVersion": "aftercare-search-1",
+  "catalogueVersion": "aftercare-search-1",
+  "claimSetVersion": "aftercare-search-1",
+  "resolutionTypes": [
+    "way_forward_accepted",
+    "declined",
+    "no_supported_option",
+    "referred",
+    "escalated"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "organizationId": "aftercare-search",
+  "artifacts": [
+    {
+      "kind": "definition",
+      "path": "definition.json"
+    },
+    {
+      "kind": "policy",
+      "path": "policy.json"
+    },
+    {
+      "kind": "catalogue",
+      "path": "catalogue.json"
+    },
+    {
+      "kind": "claimSet",
+      "path": "claimSet.json"
+    }
+  ],
+  "currentDefinitions": [
+    {
+      "definitionId": "aftercare.search",
+      "definitionVersion": "1.0.0"
+    }
+  ]
+}

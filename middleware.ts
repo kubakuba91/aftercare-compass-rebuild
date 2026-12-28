@@ -1,3 +1,4 @@
+import { isMarciReviewPreview } from "@/lib/marci/config";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import {
@@ -94,6 +95,19 @@ const authMiddleware = clerkMiddleware(async (auth, req) => {
 });
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  if (isMarciReviewPreview() && req.nextUrl.hostname === "dashboard.withpathos.com") {
+    const path = req.nextUrl.pathname;
+    if (path === "/" || path === "/review/search-insights") {
+      const destination = new URL(req.url); destination.pathname = "/aftercare";
+      return NextResponse.redirect(destination);
+    }
+    if (path === "/search") return NextResponse.redirect("https://aftercare-smart-search-review-client.vercel.app/search");
+    if (path !== "/aftercare" && path !== "/api/search-tracking/access" && !path.startsWith("/_next/") && path !== "/favicon.ico") return new NextResponse(null, { status: 404 });
+  }
+  if (isMarciReviewPreview() && req.nextUrl.pathname.startsWith("/api/") && req.nextUrl.pathname !== "/api/marci/search" && !["/api/search-tracking/events", "/api/search-tracking/access"].includes(req.nextUrl.pathname)) {
+    return new NextResponse(null, { status: 404 });
+  }
+
   const canonicalRedirect = canonicalSurfaceRedirect(req);
 
   if (canonicalRedirect) {

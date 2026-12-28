@@ -436,6 +436,9 @@ export default async function PublicProfilePage({
   const priceLabel = formatPricePerWeek(profile.pricePerWeek);
   const moveInCostLabel = profile.moveInCost?.trim() || null;
   const servedPopulations = populationsServed(profile.populationServedOptions, profile.populationServed);
+  const populationSummary = Array.from(new Set([...servedPopulations, ...profile.specialtyPopulations]
+    .map(value => value.trim()).filter(Boolean)))
+    .map(value => value === "Adults (18+)" ? "Adults 18+" : value).join(" · ");
   const admissionsPhone = profile.admissionsContactPhone?.trim() ?? "";
   const websiteHref = publicWebsiteHref(profile.websiteUrl);
   const virtual = isVirtualOnly(profile);
@@ -501,6 +504,7 @@ export default async function PublicProfilePage({
               </div>
 
             </div>
+            {populationSummary ? <p className="mt-2 text-sm text-muted-foreground">{populationSummary}</p> : null}
             <div className="ac-profile-location">
               <span><MapPin aria-hidden="true" size={17} />{virtual ? `Virtual Only · ${coverageLabel(profile.statesServed)}` : `${publicLocation || "Location not listed"} · Exact address is private`}</span>
               {websiteHref ? <a className="ac-inline-link" href={websiteHref} rel="noopener noreferrer" target="_blank">Visit website<ExternalLink aria-hidden="true" size={15} /></a> : null}
@@ -511,9 +515,6 @@ export default async function PublicProfilePage({
                   {(isSoberLiving ? (profile.recoveryResidenceLevel ? [profile.recoveryResidenceLevel] : []) : profile.levelsOfCare).map(value => <Tag key={value}><House aria-hidden="true" size={15} />{value}</Tag>)}
                   {profile.insuranceAccepted.map(value => <Tag key={value}><CreditCard aria-hidden="true" size={15} />{value}</Tag>)}
                   {profile.matAccepted.length && (isSoberLiving || profile.medicationServicesOffered.includes("MAT / Addiction medication management")) ? <Tag><Pill aria-hidden="true" size={15} />MAT accepted</Tag> : null}
-                </div>
-                <div className="ac-tag-row">
-                  {Array.from(new Set([...servedPopulations, ...profile.specialtyPopulations])).map(value => <Tag key={value} variant="secondary">{value}</Tag>)}
                 </div>
               </div>
 

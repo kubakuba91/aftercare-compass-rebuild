@@ -1,3 +1,5 @@
+import { FocusModality } from "@/components/focus-modality";
+import { isMarciReviewPreview } from "@/lib/marci/config";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { GoogleAnalytics } from "@next/third-parties/google";
@@ -45,12 +47,13 @@ export default function RootLayout({
   const body = (
     <html lang="en">
       <body>
+        <FocusModality />
         <div className="site-content">
           {children}
         </div>
         <SiteFooter />
       </body>
-      <GoogleAnalytics gaId="G-1P0VZM0HZZ" />
+      {isMarciReviewPreview() ? null : <GoogleAnalytics gaId="G-1P0VZM0HZZ" />}
     </html>
   );
 

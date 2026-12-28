@@ -847,13 +847,13 @@ dialog::backdrop {
 }
 
 /* Unified search bar: one surface for type, location, filters, and submit. */
-.ac-search-bar { position: relative; display: grid; flex: 1; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--control-shadow); }
+.ac-search-bar { position: relative; display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--control-shadow); }
 .ac-search-segments { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 12px; background: var(--surface-secondary); }
 .ac-search-segment { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px; border-radius: 9px; color: var(--muted-foreground); font-size: 14px; font-weight: 650; text-align: center; cursor: pointer; }
 .ac-search-segment:has(:checked) { background: var(--primary); color: var(--primary-foreground); box-shadow: var(--control-shadow); }
 :root:not([data-pointer-focus]) .ac-search-segment:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* The whole field carries its active state; the text input stays visually flat. */
-.ac-search-bar-field { --search-field-background: var(--surface); display: flex; grid-column: 1 / -1; min-width: 0; min-height: 44px; align-items: center; gap: 10px; padding: 0 12px; border-radius: 10px; background: var(--search-field-background); transition: background-color 150ms ease; cursor: text; }
+.ac-search-bar-field { --search-field-background: var(--surface); display: flex; min-width: 0; min-height: 44px; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: var(--search-field-background); transition: background-color 150ms ease; cursor: text; }
 .ac-search-bar-location-icon { color: var(--muted-foreground); transition: color 150ms ease; }
 .ac-search-bar-field:hover { --search-field-background: #f7f7fa; }
 .ac-search-bar-field:has(input:not(:placeholder-shown)) { --search-field-background: #f4f4f8; }
@@ -873,7 +873,15 @@ dialog::backdrop {
 .ac-search-bar-filters { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; font-weight: 650; }
 .ac-search-bar-filters:hover { background: var(--surface-secondary); }
 .ac-search-bar-submit { min-height: 44px; border-radius: 10px; }
+.ac-search-account { display: none; }
+.ac-search-submit-icon { display: none; }
+@media (max-width: 639px) {
+  .ac-search-action-label { display: none; }
+  .ac-search-submit-icon { display: block; }
+  .ac-search-bar-submit, .ac-search-bar-filters { min-width: 44px; padding: 10px; }
+}
 @media (min-width: 1280px) {
+  .ac-search-account { display: inline-flex; }
   .ac-search-bar { grid-template-columns: 300px minmax(140px, 1fr) auto 112px; align-items: center; }
   .ac-search-segments, .ac-search-bar-field { grid-column: auto; }
   .ac-search-bar-filters { border-left: 1px solid var(--separator); border-radius: 0; }

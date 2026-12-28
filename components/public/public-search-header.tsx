@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { SearchFilterPanel } from "./search-filter-panel";
 import { virtualStates } from "@/lib/virtual-care";
-import { MapPin, SlidersHorizontal, UserCircle } from "lucide-react";
+import { MapPin, Search, SlidersHorizontal, UserCircle } from "lucide-react";
 import { MultiSelectDropdown } from "@/components/onboarding/multi-select-dropdown";
 import {
   averageLengthOptions,
@@ -255,6 +255,7 @@ export function PublicSearchHeader({
           </button>
           <button
             className="focus-ring ac-search-bar-filters"
+            aria-label="Filters"
             formAction="/search"
             formMethod="get"
             name="filters"
@@ -262,15 +263,16 @@ export function PublicSearchHeader({
             value={showFilters ? "0" : "1"}
           >
             <SlidersHorizontal size={16} />
-            Filters
+            <span className="ac-search-action-label">Filters</span>
             {activeFilterCount ? (
               <span className="rounded-full bg-[#12185f]/10 px-2 py-0.5 text-xs font-semibold text-[#12185f]">
                 {activeFilterCount}
               </span>
             ) : null}
           </button>
-          <button className="focus-ring ac-button ac-button--primary ac-search-bar-submit" type="submit">
-            Search
+          <button className="focus-ring ac-button ac-button--primary ac-search-bar-submit" type="submit" aria-label="Search">
+            <Search className="ac-search-submit-icon" aria-hidden="true" size={18} />
+            <span className="ac-search-action-label">Search</span>
           </button>
           {!showFilters ? (
             <>
@@ -369,7 +371,7 @@ export function PublicSearchHeader({
         </form>
         <Link
           className={cn(
-            "focus-ring hidden xl:inline-flex h-14 shrink-0 items-center justify-center text-sm font-semibold",
+            "focus-ring ac-search-account h-14 shrink-0 items-center justify-center text-sm font-semibold",
             isSignedIn ? "w-14 rounded-lg border border-border px-3" : "ac-button ac-button--primary min-w-28 whitespace-nowrap px-4"
           )}
           href={dashboardAppUrl(isSignedIn ? "/auth/complete" : "/sign-in")}

@@ -1,4 +1,4 @@
-import { emptySearch } from "./search";
+import { MARCI_PARSER_VERSION, emptySearch } from "./search";
 import { parseSearchLocation } from "../search-location";
 import { NextRequest, NextResponse } from "next/server";
 import { interpretMarciSearch } from "./interpret";
@@ -14,12 +14,14 @@ export function createSearchPostHandler(interpret = interpretMarciSearch) {
     const input = String(form.get("q") || "").trim();
     if (input.length > 500) return new NextResponse("Search must be 500 characters or fewer.", { status: 400 });
     const existing = new URLSearchParams();
-    for (const key of ["type", "population", "specialty", "minPrice", "maxPrice", "radius", "duration", "amenity", "mat", "matAny", "levelOfCare", "clinicalFocus", "insurance", "insuranceAny", "verified", "availability", "delivery", "virtualState", "sort", "filters"]) {
+    for (const key of ["type", "population", "specialty", "minPrice", "maxPrice", "radius", "duration", "amenity", "mat", "matAny", "levelOfCare", "clinicalFocus", "insurance", "insuranceAny", "verified", "availability", "delivery", "virtualState", "sort", "filters", "parsedQ", "parseVersion", "searchLocation", "searchKeywords"]) {
       for (const value of form.getAll(key)) if (typeof value === "string") existing.append(key, value);
     }
     const currentType: "continued_care" | "sober_living" = existing.get("type") === "continued_care" ? "continued_care" : "sober_living";
-    // Ordinary location/filter submissions remain usable when the model is unavailable.
-    const result = !input || parseSearchLocation(input)
+    // Only an unchanged, previously interpreted location can skip the model.
+    // A sentence ending in a state is not necessarily a plain location.
+    const unchangedLocation = existing.get("parsedQ") === input && existing.get("parseVersion") === MARCI_PARSER_VERSION && Boolean(parseSearchLocation(input));
+    const result = !input || unchangedLocation
       ? { mode: "structured" as const, criteria: { ...emptySearch(), location: input, type: currentType } }
       : await interpret(input, currentType);
     const params = interpretationParams(result, input, existing);

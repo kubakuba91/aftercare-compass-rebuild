@@ -14,9 +14,11 @@ async function main() {
     const params = new URL(response.headers.get("location")!).searchParams;
     assert.equal(params.get("q"), "Philadelphia, PA"); assert.equal(params.get("insuranceAny"), "yes");
     assert.equal(params.get("amenity"), "Parking"); assert.equal(params.get("marciMode"), "marci");
+    await POST(request("methadone treatment in Gwynn Oak, MD"));
+    assert.equal(received, "methadone treatment in Gwynn Oak, MD");
     const unavailable = createSearchPostHandler(async () => ({ mode: "unavailable" }));
-    const manual = new URL((await unavailable(request("Reading, PA"))).headers.get("location")!).searchParams;
-    assert.equal(manual.get("q"), "Reading, PA"); assert.equal(manual.get("marciMode"), "structured");
+    const manual = new URL((await unavailable(request(""))).headers.get("location")!).searchParams;
+    assert.equal(manual.get("q"), ""); assert.equal(manual.get("marciMode"), "structured");
     assert.equal(manual.has("marciNotice"), false); assert.equal(manual.get("amenity"), "Parking");
     const failed = new URL((await unavailable(request("original request"))).headers.get("location")!).searchParams;
     assert.equal(failed.get("q"), "original request"); assert.equal(failed.get("marciNotice"), "unavailable");

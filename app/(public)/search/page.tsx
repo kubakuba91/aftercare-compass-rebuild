@@ -134,6 +134,7 @@ export default async function SearchPage({
     delivery?: string;
     virtualState?: string;
     marci?: string;
+    manual?: string;
     marciMode?: string;
     marciNotice?: string;
     cursor?: string;
@@ -172,7 +173,7 @@ export default async function SearchPage({
     if (normalized) redirect(normalized);
     return <ConnectedAftercareSearch query={query} />;
   }
-  if (process.env.MARCI_SEARCH_ENABLED === "true") {
+  if (process.env.MARCI_SEARCH_ENABLED === "true" && query.marci === "1" && query.manual !== "1") {
     const normalized = await normalizeConnectedSearchQuery(query);
     if (normalized) redirect(normalized);
   }
@@ -529,6 +530,7 @@ export default async function SearchPage({
   return (
     <>
       <PublicSearchHeader
+        manualSearch={query.manual === "1"}
         matAny={matAny}
         insuranceAny={insuranceAny}
         marci={query.marci === "1"}
@@ -571,7 +573,7 @@ export default async function SearchPage({
         {needsClarification ? <div className="mb-4 rounded-lg border border-primary/10 bg-white p-4 text-sm" role="alert">
           <p className="font-semibold">{query.marciNotice === "unavailable" ? "Search is temporarily unavailable" : "Let’s adjust your search"}</p>
           <p className="mt-1 text-muted-foreground">{query.marciNotice === "unavailable" ? "We couldn’t interpret your search right now. Try again, or enter a city and state and choose your filters." : "We couldn’t use every detail in your search. Try a city and state with a few key needs, or choose your filters."}</p>
-          <Link className="mt-2 inline-block underline" href={removeSearchFilterHref({ ...query, filters: "1" }, "marciNotice")}>Choose filters manually</Link>
+          <Link className="mt-2 inline-block underline" href={removeSearchFilterHref({ ...query, manual: "1", q: undefined, parsedQ: undefined, searchLocation: undefined, searchKeywords: undefined, filters: "1" }, "marciNotice")}>Choose filters manually</Link>
         </div> : null}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-black/5 pb-4">
           <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#17212b]">

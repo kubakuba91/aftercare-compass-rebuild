@@ -72,6 +72,7 @@ export async function ConnectedAftercareSearch({ query }: { query: SearchQuery }
     {tracking ? <SearchTracker token={tracking.token} observation={tracking.observation} /> : null}
     <PublicSearchHeader
       readOnlyConnector
+      manualSearch={queryValue(query, "manual") === "1"}
       insuranceAny={insuranceAny}
       parsedQuery={queryValue(query, "parsedQ")}
       parserVersion={queryValue(query, "parseVersion")}
@@ -97,7 +98,7 @@ export async function ConnectedAftercareSearch({ query }: { query: SearchQuery }
         {error ? <div role="alert"><Card className="border-amber-200 bg-amber-50">
           <h1 className="text-xl font-semibold">{error.code === "interpretation_unavailable" ? "Search is temporarily unavailable" : error.code === "unsupported" ? "Let’s adjust your search" : error.code === "scope" ? "Search within the connected area" : "Listing connection needs attention"}</h1>
           <p className="mt-2 text-sm leading-6">{connectionErrorMessage(error)}</p>
-          {error.code === "interpretation_unavailable" ? <Link className="mt-3 inline-block font-medium underline" href={removeSearchFilterHref({ ...query, q: undefined, parsedQ: undefined, searchLocation: undefined, searchKeywords: undefined, filters: "1" }, "marciNotice")}>Choose filters instead</Link> : null}
+          {error.code === "interpretation_unavailable" ? <Link className="mt-3 inline-block font-medium underline" href={removeSearchFilterHref({ ...query, manual: "1", q: undefined, parsedQ: undefined, searchLocation: undefined, searchKeywords: undefined, filters: "1" }, "marciNotice")}>Choose filters instead</Link> : null}
           {error.code === "unsupported" ? <Link className="mt-3 inline-block font-medium underline" href={removeSearchFilterHref({ ...query, filters: "1" }, "marciNotice")}>Adjust filters</Link> : null}
         </Card></div> : null}
         {response ? <>

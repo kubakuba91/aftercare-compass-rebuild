@@ -26,6 +26,7 @@ type PublicSearchHeaderProps = {
   searchLocation?: string;
   searchKeywords?: string;
   readOnlyConnector?: boolean;
+  manualSearch?: boolean;
   matAny?: boolean;
   insuranceAny?: boolean;
   marci?: boolean;
@@ -66,6 +67,7 @@ export function PublicSearchHeader({
   searchLocation,
   searchKeywords,
   readOnlyConnector = false,
+  manualSearch = false,
   matAny = false,
   insuranceAny = false,
   marci = false,
@@ -99,7 +101,7 @@ export function PublicSearchHeader({
   insuranceOptions: availableInsuranceOptions = [...insuranceOptions],
   verified = false
 }: PublicSearchHeaderProps) {
-  const marciEnabled = process.env.NODE_ENV !== "production" || process.env.MARCI_SEARCH_ENABLED === "true";
+  const marciEnabled = !manualSearch && (process.env.NODE_ENV !== "production" || process.env.MARCI_SEARCH_ENABLED === "true");
   const isContinuedCare = defaultType === "continued_care";
   const durationOptions = isContinuedCare ? continuedCareDurationOptions : averageLengthOptions;
   const searchFilterByKey = new Map(searchFilterSettings.map((setting) => [setting.key, setting]));
@@ -219,6 +221,7 @@ export function PublicSearchHeader({
         <MobileNavigation isSignedIn={isSignedIn} className="xl:hidden" />
         </div>
         <form action={marciEnabled ? "/api/marci/search" : "/search"} method={marciEnabled ? "post" : "get"} className="ac-search-bar">
+          {manualSearch ? <input type="hidden" name="manual" value="1" /> : null}
           {parsedQuery !== undefined ? <input type="hidden" name="parsedQ" value={parsedQuery} /> : null}
           {parserVersion ? <input type="hidden" name="parseVersion" value={parserVersion} /> : null}
           {insuranceAny && !insurance.length ? <input type="hidden" name="insuranceAny" value="yes" /> : null}

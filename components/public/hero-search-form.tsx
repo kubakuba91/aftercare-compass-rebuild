@@ -25,7 +25,6 @@ export function HeroSearchForm() {
         </label>
         <button className="focus-ring ac-button ac-button--primary" type="submit">Search</button>
       </div>
-      {marciEnabled ? <p className="px-3 pb-3 text-sm text-muted-foreground">Describe what you need, then refine your results with filters.</p> : null}
     </form>
   );
 }

@@ -243,6 +243,7 @@ export function PublicSearchHeader({
             <MapPin aria-hidden="true" className="ac-search-bar-location-icon shrink-0" size={18} />
             <SearchExampleInput
               enabled={marciEnabled}
+              searchType={isContinuedCare ? "continued_care" : "sober_living"}
               className="!min-h-0 min-w-0 flex-1 appearance-none !border-0 !bg-transparent !p-0 text-base xl:text-sm font-medium !shadow-none outline-none placeholder:text-muted-foreground focus:!border-0 focus:!shadow-none focus:ring-0"
               defaultValue={defaultLocation}
               name="q"

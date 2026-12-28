@@ -1,5 +1,6 @@
 import { MobileNavigation } from "@/components/mobile-navigation";
 import { SearchTypeSelector } from "./search-type-selector";
+import { SearchExampleInput } from "./search-example-input";
 import Link from "next/link";
 import Image from "next/image";
 import { SearchFilterPanel } from "./search-filter-panel";
@@ -240,7 +241,8 @@ export function PublicSearchHeader({
           <label className="ac-search-bar-field">
             <span className="sr-only">Describe the location and care you need</span>
             <MapPin aria-hidden="true" className="ac-search-bar-location-icon shrink-0" size={18} />
-            <input
+            <SearchExampleInput
+              enabled={marciEnabled}
               className="!min-h-0 min-w-0 flex-1 appearance-none !border-0 !bg-transparent !p-0 text-base xl:text-sm font-medium !shadow-none outline-none placeholder:text-muted-foreground focus:!border-0 focus:!shadow-none focus:ring-0"
               defaultValue={defaultLocation}
               name="q"

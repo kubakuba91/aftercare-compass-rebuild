@@ -1,4 +1,5 @@
 import { MapPin } from "lucide-react";
+import { SearchExampleInput } from "./search-example-input";
 
 /** Native form controls styled as tabs; selection is submitted with the search. */
 export function HeroSearchForm() {
@@ -20,7 +21,7 @@ export function HeroSearchForm() {
         <label className="ac-hero-search-field">
           <MapPin aria-hidden="true" size={22} />
           <span className="sr-only">Describe the location and care you need</span>
-          <input className="!min-h-8 !border-0 !bg-transparent !p-0 !text-base" name="q" maxLength={500} placeholder={marciEnabled ? "Philadelphia, PA, men’s sober living, MAT accepted" : "City, state, or program name"} />
+          <SearchExampleInput enabled={marciEnabled} className="!min-h-8 !border-0 !bg-transparent !p-0 !text-base" name="q" maxLength={500} placeholder="City, state, or program name" />
         </label>
         <button className="focus-ring ac-button ac-button--primary" type="submit">Search</button>
       </div>

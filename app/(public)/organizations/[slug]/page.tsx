@@ -15,7 +15,6 @@ import { ConnectedResultsMap } from "@/components/public/connected-results-map";
 import { organizationPins } from "@/lib/organization-pins";
 import { BackLink } from "@/components/public/back-link";
 import { PublicSearchHeader } from "@/components/public/public-search-header";
-import { ProfileGallery } from "@/components/public/profile-gallery";
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
 import { getClerkSessionUserId } from "@/lib/current-user";
@@ -54,13 +53,7 @@ const load = cache(async (slug: string) => {
           { publicCity: "asc" },
           { programName: "asc" },
         ],
-        select: {
-          ...listingSelect,
-          images: {
-            orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
-            take: 1,
-          },
-        },
+        select: listingSelect,
       },
     },
   });
@@ -110,11 +103,23 @@ export default async function Directory({ params, searchParams }: Props) {
   );
   const focus = unique(all.flatMap((p) => p.clinicalFocus));
   const insurance = unique(all.flatMap((p) => p.insuranceAccepted));
-  const photos = [
-    ...new Map(
-      all.flatMap((p) => p.images).map((image) => [image.url, image]),
-    ).values(),
-  ].slice(0, 3);
+  // A graphic may also be a flyer. Only use listing artwork identified as a logo.
+  const logo =
+    d.logo ||
+    (
+      await prisma.profileImage.findFirst({
+        where: {
+          profile: { orgId: d.orgId, status: "published" },
+          presentationMode: "graphic",
+          OR: [
+            { altText: { contains: "logo", mode: "insensitive" } },
+            { storagePath: { contains: "logo", mode: "insensitive" } },
+          ],
+        },
+        orderBy: [{ isCover: "desc" }, { createdAt: "desc" }],
+        select: { url: true },
+      })
+    )?.url;
   const base = "/organizations/" + d.slug;
   const filtered = !!(q || state || service);
   const session = await getClerkSessionUserId();
@@ -141,43 +146,87 @@ export default async function Directory({ params, searchParams }: Props) {
               Back to search
             </BackLink>
           </div>
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-6">
+
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)] lg:gap-10">
             <Card className="ac-profile-hero min-w-0">
-              <div className="ac-profile-heading">
-                <div className="min-w-0">
-                  {d.logo && (
-                    <Image
-                      unoptimized
-                      width={180}
-                      height={56}
-                      src={d.logo}
-                      className="mb-4 h-14 max-w-full object-contain object-left"
-                      alt=""
-                    />
-                  )}
-                  <h1 className="ac-page-heading break-words">
-                    {d.displayName}
-                  </h1>
-                  <div className="ac-profile-location">
-                    <span>
-                      <MapPin size={17} aria-hidden="true" />
-                      {all.length} {all.length === 1 ? "location" : "locations"}
-                      {regions.length ? " · " + regions.join(", ") : ""}
-                    </span>
-                    {d.website && (
-                      <a
-                        className="ac-inline-link"
-                        href={d.website}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                      >
-                        Visit website
-                        <ExternalLink size={15} aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </div>
+              {logo && (
+                <Image
+                  unoptimized
+                  width={240}
+                  height={88}
+                  src={logo}
+                  className="mb-5 h-auto max-h-24 max-w-full object-contain object-left"
+                  alt=""
+                />
+              )}
+
+              <p className="hidden break-words text-xl font-semibold lg:block">
+                {d.displayName}
+              </p>
+              <h1 className="ac-page-heading break-words lg:hidden">
+                {d.displayName}
+              </h1>
+              <div className="ac-profile-location">
+                <span>
+                  <MapPin size={17} aria-hidden="true" />
+                  {all.length} {all.length === 1 ? "location" : "locations"}
+                  {regions.length ? " · " + regions.join(", ") : ""}
+                </span>
+                {d.website && (
+                  <a
+                    className="ac-inline-link"
+                    href={d.website}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    Visit website
+                    <ExternalLink size={15} aria-hidden="true" />
+                  </a>
+                )}
               </div>
+              {regions.length > 1 && regions.length <= 8 && (
+                <div className="mt-5 border-t pt-3">
+                  {regions.map((region) => (
+                    <Link
+                      key={region}
+                      href={
+                        base +
+                        "?state=" +
+                        encodeURIComponent(region) +
+                        "#locations"
+                      }
+                      className="flex items-center justify-between gap-3 py-2 text-sm font-medium hover:underline"
+                    >
+                      {regionName(region)}
+                      <span className="flex items-center gap-2 text-muted-foreground">
+                        {all.filter((p) => states(p).includes(region)).length}
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              <div className="mt-5 border-t pt-4">
+                <a
+                  className="ac-inline-link text-sm"
+                  href={dashboardAppUrl("/organization-access?slug=" + d.slug)}
+                >
+                  {o._count.users
+                    ? "Request access"
+                    : "Claim this organization"}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </a>
+              </div>
+            </Card>
+            <div className="min-w-0">
+              <h1 className="ac-page-heading hidden break-words lg:block">
+                {d.displayName}
+              </h1>
+              {d.description && (
+                <p className="mt-4 whitespace-pre-line break-words leading-7 text-muted-foreground">
+                  {d.description}
+                </p>
+              )}
               <div className="ac-tag-row mt-4">
                 {unique(
                   all.map((p) =>
@@ -197,30 +246,63 @@ export default async function Directory({ params, searchParams }: Props) {
                   </Tag>
                 ))}
               </div>
-              <ProfileGallery
-                profile={{
-                  slug: d.slug,
-                  programName: d.displayName,
-                  type: all[0].type,
-                  images: photos,
-                }}
-                organization
-              />
-              {d.description && (
-                <div className="mt-6">
-                  <h2 className="text-xl font-semibold">
-                    About {d.displayName}
-                  </h2>
-                  <p className="mt-2 whitespace-pre-line break-words leading-7">
-                    {d.description}
-                  </p>
-                </div>
-              )}
-            </Card>
-            <aside className="min-w-0 space-y-4 lg:sticky lg:top-5 lg:col-start-2 lg:row-start-1 lg:row-span-2">
-              <Card>
+              {!filtered &&
+                (focus.length > 0 ||
+                  insurance.length > 0 ||
+                  options.length > levels.length) && (
+                  <section className="mt-6 border-t pt-5">
+                    <h2 className="text-xl font-semibold">Care and coverage</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Services and insurance vary by location.
+                    </p>
+                    {(
+                      [
+                        ["Clinical focus", focus],
+                        [
+                          "Services",
+                          options.filter((x) => !levels.includes(x)),
+                        ],
+                        ["Insurance", insurance],
+                      ] as const
+                    ).map(
+                      ([title, items]) =>
+                        items.length > 0 && (
+                          <div key={title} className="mt-4">
+                            <h3 className="mb-2 text-sm font-semibold">
+                              {title}
+                            </h3>
+                            <div className="ac-tag-row">
+                              {items.slice(0, 6).map((x) => (
+                                <Tag
+                                  key={x}
+                                  variant="secondary"
+                                  className="max-w-full !whitespace-normal"
+                                >
+                                  {x}
+                                </Tag>
+                              ))}
+                            </div>
+                            {items.length > 6 && (
+                              <details className="mt-2 text-sm">
+                                <summary className="cursor-pointer font-medium text-primary">
+                                  Show {items.length - 6} more
+                                </summary>
+                                <p className="mt-2">
+                                  {items.slice(6).join(" · ")}
+                                </p>
+                              </details>
+                            )}
+                          </div>
+                        ),
+                    )}
+                  </section>
+                )}
+              <section className="mt-6 border-t pt-5">
                 <h2 className="text-xl font-semibold">Find a location</h2>
-                <form action={base + "#locations"} className="mt-4 grid gap-3">
+                <form
+                  action={base + "#locations"}
+                  className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+                >
                   <label className="grid min-w-0 gap-1 text-sm font-medium">
                     City or program
                     <input
@@ -266,95 +348,13 @@ export default async function Directory({ params, searchParams }: Props) {
                   {filtered && (
                     <Link
                       href={base + "#locations"}
-                      className="text-center text-sm underline"
+                      className="col-span-full text-left text-sm underline"
                     >
                       Clear filters
                     </Link>
                   )}
                 </form>
-                {regions.length > 1 && regions.length <= 8 && (
-                  <div className="mt-5 border-t pt-3">
-                    {regions.map((region) => (
-                      <Link
-                        key={region}
-                        href={
-                          base +
-                          "?state=" +
-                          encodeURIComponent(region) +
-                          "#locations"
-                        }
-                        className="flex items-center justify-between gap-3 py-2 text-sm font-medium hover:underline"
-                      >
-                        {regionName(region)}
-                        <span className="flex items-center gap-2 text-muted-foreground">
-                          {all.filter((p) => states(p).includes(region)).length}
-                          <ChevronRight size={15} aria-hidden="true" />
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </Card>
-              <a
-                className="ac-inline-link text-sm"
-                href={dashboardAppUrl("/organization-access?slug=" + d.slug)}
-              >
-                {o._count.users ? "Request access" : "Claim this organization"}
-                <ArrowRight size={15} aria-hidden="true" />
-              </a>
-            </aside>
-            <div className="min-w-0 space-y-5 lg:col-start-1">
-              {!filtered &&
-                (focus.length > 0 ||
-                  insurance.length > 0 ||
-                  options.length > levels.length) && (
-                  <Card>
-                    <h2 className="text-xl font-semibold">Care and coverage</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Services and insurance vary by location.
-                    </p>
-                    {(
-                      [
-                        ["Clinical focus", focus],
-                        [
-                          "Services",
-                          options.filter((x) => !levels.includes(x)),
-                        ],
-                        ["Insurance", insurance],
-                      ] as const
-                    ).map(
-                      ([title, items]) =>
-                        items.length > 0 && (
-                          <div key={title} className="mt-4">
-                            <h3 className="mb-2 text-sm font-semibold">
-                              {title}
-                            </h3>
-                            <div className="ac-tag-row">
-                              {items.slice(0, 6).map((x) => (
-                                <Tag
-                                  key={x}
-                                  variant="secondary"
-                                  className="max-w-full !whitespace-normal"
-                                >
-                                  {x}
-                                </Tag>
-                              ))}
-                            </div>
-                            {items.length > 6 && (
-                              <details className="mt-2 text-sm">
-                                <summary className="cursor-pointer font-medium text-primary">
-                                  Show {items.length - 6} more
-                                </summary>
-                                <p className="mt-2">
-                                  {items.slice(6).join(" · ")}
-                                </p>
-                              </details>
-                            )}
-                          </div>
-                        ),
-                    )}
-                  </Card>
-                )}
+              </section>
             </div>
           </div>
           <section id="locations" className="mt-6 scroll-mt-24">

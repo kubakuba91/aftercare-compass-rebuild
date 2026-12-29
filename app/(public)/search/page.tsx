@@ -391,7 +391,7 @@ export default async function SearchPage({
   if (query.minPrice !== undefined && minPrice === undefined) addChip("minPrice", `Review min: $${firstFromQuery(query.minPrice)}/week`);
   if (query.maxPrice !== undefined && maxPrice === undefined) addChip("maxPrice", `Review max: $${firstFromQuery(query.maxPrice)}/week`);
   if (query.marci === "1") addChip("type", `Program: ${type === "sober_living" ? "Sober living" : "Continued care"}`);
-  if (matAny) addChip("matAny", "MAT: Documented acceptance");
+  if (matAny) addChip("matAny", type === "continued_care" ? "MAT Offered" : "MAT Accepted");
   if (insuranceAny) addChip("insuranceAny", "Insurance accepted", "yes");
   if (minPrice !== undefined) addChip("minPrice", `Min: $${minPrice}/week`);
   if (maxPrice !== undefined) addChip("maxPrice", `Max: $${maxPrice}/week`);

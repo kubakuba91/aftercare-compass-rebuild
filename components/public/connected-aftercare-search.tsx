@@ -58,7 +58,7 @@ export async function ConnectedAftercareSearch({ query }: { query: SearchQuery }
     ["amenity", "Amenity", filters?.amenity], ["insurance", "Insurance", filters?.insurance]
   ] as const) for (const value of queryValues(query, key)) chips.push({ filterKey: key, value, label: `${label}: ${value}`, options });
   if (insuranceAny) chips.push({ filterKey: "insuranceAny", value: "yes", label: "Insurance accepted" });
-  if (matAny) chips.push({ filterKey: "matAny", value: "yes", label: "MAT: Documented acceptance", options: filters?.mat || [...matOptions] });
+  if (matAny) chips.push({ filterKey: "matAny", value: "yes", label: queryValue(query, "type") === "continued_care" ? "MAT Offered" : "MAT Accepted", options: filters?.mat || [...matOptions] });
   if (maxPriceText) chips.push({ filterKey: "maxPrice", value: maxPriceText, label: `Max: $${maxPriceText}/week` });
   if (queryValue(query, "availability") === "available") chips.push({ filterKey: "availability", value: "available", label: "Reported available", options: ["available"] });
   // Preserve and expose unsupported filters so people can remove them instead

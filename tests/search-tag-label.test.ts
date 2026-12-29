@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { searchTagLabel } from "../lib/search-tag-label";
+
+assert.equal(searchTagLabel("matAny", "yes", "sober_living"), "MAT Accepted");
+assert.equal(searchTagLabel("matAny", "yes", "continued_care"), "MAT Offered");
+assert.equal(searchTagLabel("mat", "Methadone", "continued_care"), "Methadone");
+assert.equal(searchTagLabel("insuranceAny", "yes", "sober_living"), "Insurance Accepted");
+assert.equal(searchTagLabel("insurance", "Private Pay / Self-Pay", "continued_care"), "Private Pay / Self-Pay");
+assert.equal(searchTagLabel("availability", "available", "sober_living"), "Available Beds");
+assert.equal(searchTagLabel("availability", "available", "continued_care"), "Accepting New Patients");
+assert.equal(searchTagLabel("verified", "yes", "sober_living"), "Verified");
+assert.equal(searchTagLabel("delivery", "virtual", "continued_care"), "Virtual Only");
+assert.equal(searchTagLabel("delivery", "in_person", "continued_care"), "In Person");
+assert.equal(searchTagLabel("virtualState", "Florida", "continued_care"), "Serves Florida");
+assert.equal(searchTagLabel("maxPrice", "200", "sober_living"), "Up to $200/week");
+assert.equal(searchTagLabel("minPrice", "100", "sober_living"), "From $100/week");
+assert.equal(searchTagLabel("radius", "25", "sober_living"), "Within 25 miles");
+assert.equal(searchTagLabel("population", "Women", "sober_living"), "Women");
+assert.equal(searchTagLabel("amenity", "Pet Friendly", "sober_living"), "Pet Friendly");
+assert.equal(searchTagLabel("q", "Philadelphia, PA", "sober_living"), "Philadelphia, PA");
+assert.equal(searchTagLabel("searchKeywords", "Clinic: East", "continued_care"), "Clinic: East");
+console.log("Public search tags passed: semantic flags, program context, budget/distance meaning and exact option values.");

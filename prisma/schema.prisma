@@ -205,6 +205,9 @@ model OnboardingDraft {
 }
 
 model Organization {
+  directory OrganizationDirectory?
+  directoryProposal DirectoryProposal?
+  accessRequests OrganizationAccessRequest[]
   id                       String              @id @default(cuid())
   type                     OrganizationType
   name                     String
@@ -828,4 +831,52 @@ model TrialExtension {
   createdAt DateTime @default(now())
   @@index([orgId, createdAt], map: "ReferentTrialExtension_orgId_createdAt_idx")
   @@map("ReferentTrialExtension")
+}
+
+model OrganizationDirectory {
+  orgId String @id
+  organization Organization @relation(fields:[orgId],references:[id],onDelete:Cascade)
+  slug String @unique
+  displayName String
+  description String
+  logo String?
+  website String?
+  published Boolean @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+model AssociationReview {
+  fingerprint String @id
+  status String
+  note String
+  reviewer String
+  updatedAt DateTime @updatedAt
+}
+
+model OrganizationAccessRequest {
+  id String @id @default(cuid())
+  orgId String
+  organization Organization @relation(fields:[orgId],references:[id],onDelete:Restrict)
+  email String
+  clerkId String?
+  tokenHash String? @unique
+  scope String
+  profileIds String[]
+  status String
+  details String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([orgId,status])
+}
+
+model DirectoryProposal {
+  orgId String @id
+  organization Organization @relation(fields:[orgId],references:[id],onDelete:Cascade)
+  author String
+  displayName String
+  description String
+  website String?
+  logo String?
+  updatedAt DateTime @updatedAt
 }

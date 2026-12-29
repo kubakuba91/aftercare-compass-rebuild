@@ -1,0 +1,62 @@
+.orgdesk {
+  max-width: 980px;
+  margin: 3rem auto;
+  padding: 0 1.2rem;
+  color: #183449;
+  overflow-wrap: anywhere;
+}
+.orgdesk h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 1rem 0;
+}
+.orgdesk h2,
+.orgdesk summary {
+  font-size: 1.1rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.orgdesk section,
+.orgdesk details,
+.orgdesk form,
+.orgdesk aside {
+  padding: 1rem;
+  margin: 1rem 0;
+  background: white;
+  border: 1px solid #d7e3e9;
+  border-radius: 14px;
+}
+.orgdesk aside {
+  background: #fff5dd;
+}
+.orgdesk label,
+.orgdesk p {
+  display: block;
+  padding: 0.45rem 0;
+}
+.orgdesk a {
+  color: #106b72;
+  text-decoration: underline;
+}
+.orgdesk input:not([type="checkbox"]),
+.orgdesk select,
+.orgdesk textarea,
+.orgdesk button {
+  padding: 0.65rem;
+  margin: 0.3rem;
+  max-width: 95%;
+  border: 1px solid #b3c9cf;
+  border-radius: 8px;
+}
+.orgdesk textarea {
+  display: block;
+  width: 95%;
+}
+.orgdesk button {
+  background: #125c65;
+  color: white;
+  cursor: pointer;
+}
+.orgdesk input[type="checkbox"] {
+  accent-color: #125c65;
+}

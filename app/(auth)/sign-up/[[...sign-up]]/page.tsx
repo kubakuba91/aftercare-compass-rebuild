@@ -6,15 +6,17 @@ import { publicAppUrl } from "@/lib/app-urls";
 import { Card } from "@/components/ui/card";
 import { hasValidClerkPublishableKey } from "@/lib/clerk-config";
 
-import { claimReturnPath } from "@/lib/claim-return-path";
+import { claimReturnPath, organizationReturnPath } from "@/lib/claim-return-path";
 
 export const dynamic = "force-dynamic";
 
 export default async function SignUpPage({ searchParams }: {
   searchParams: Promise<{ redirect_url?: string | string[] }>;
 }) {
-  const returnPath = claimReturnPath((await searchParams).redirect_url);
-  const destination = returnPath ? publicAppUrl(returnPath) : "/auth/complete";
+  const target = (await searchParams).redirect_url;
+  const orgPath = organizationReturnPath(target);
+  const returnPath = orgPath || claimReturnPath(target);
+  const destination = orgPath || (returnPath ? publicAppUrl(returnPath) : "/auth/complete");
   if (!hasValidClerkPublishableKey()) {
     return (
       <main className="shell flex min-h-screen items-center justify-center py-10">

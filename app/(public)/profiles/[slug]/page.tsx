@@ -1,3 +1,4 @@
+import {OrganizationLink,affiliationSelect} from "@/components/public/organization-link";
 import { populationLabels } from "@/lib/population-labels";
 import type { Metadata } from "next";
 import { getPublishedSeoProfile } from "@/lib/profile-seo-data";
@@ -371,6 +372,7 @@ export default async function PublicProfilePage({
     include: {
       organization: {
         select: {
+          ...affiliationSelect,
           type: true,
           trialEndsAt: true, subscriptionPlan: true,
           subscriptionStatus: true
@@ -501,7 +503,7 @@ export default async function PublicProfilePage({
               </div>
 
             </div>
-            <div className="ac-profile-location">
+            <OrganizationLink org={profile.organization}/><div className="ac-profile-location">
               <span><MapPin aria-hidden="true" size={17} />{virtual ? `Virtual Only · ${coverageLabel(profile.statesServed)}` : `${publicLocation || "Location not listed"} · Exact address is private`}</span>
               {websiteHref ? <a className="ac-inline-link" href={websiteHref} rel="noopener noreferrer" target="_blank">Visit website<ExternalLink aria-hidden="true" size={15} /></a> : null}
             </div>

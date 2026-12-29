@@ -1,3 +1,4 @@
+import {DirectoryProposal} from "./directory-proposal";
 import { canStartSoberLivingTrial, effectiveAftercarePlanKey, isSoberLivingTrial, soberLivingTrialExpired } from "@/lib/sober-living-trial";
 import { trialDaysRemaining } from "@/lib/referent-trial";
 import { isVirtualOnly } from "@/lib/virtual-care";
@@ -1996,6 +1997,7 @@ export default async function AftercareDashboardPage({
             <Card>
               <UserCircle className="text-primary" size={24} />
               <h2 className="mt-3 text-xl font-semibold">Account</h2>
+              {appUser.role==="aftercare_admin"&&appUser.orgId&&<DirectoryProposal orgId={appUser.orgId}/>}
               <dl className="mt-5 grid gap-4 text-sm md:grid-cols-2">
                 <div>
                   <dt className="text-muted-foreground">Display name</dt>

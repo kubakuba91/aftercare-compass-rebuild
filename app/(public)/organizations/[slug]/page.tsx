@@ -1,6 +1,6 @@
 import { directoryIndex } from "@/lib/directory-index";
 import Image from "next/image";
-import Link from "next/link";
+import { OrganizationStateFilter } from "@/components/public/organization-state-filter";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
@@ -29,11 +29,10 @@ import {
   Users,
   ExternalLink,
   House,
-  Search,
 } from "lucide-react";
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ state?: string; q?: string; service?: string }>;
+  searchParams: Promise<{ state?: string | string[] }>;
 };
 const load = cache(async (slug: string) => {
   const d = (await directoryIndex()).find((page) => page.slug === slug);
@@ -76,7 +75,7 @@ export default async function Directory({ params, searchParams }: Props) {
   const d = await load((await params).slug),
     o = d.organization,
     all = o.profiles;
-  const { state, q, service } = await searchParams;
+  const { state } = await searchParams;
   const states = (p: (typeof all)[number]) =>
     isVirtualOnly(p) ? p.statesServed : [p.publicState];
   const services = (p: (typeof all)[number]) => [
@@ -85,18 +84,14 @@ export default async function Directory({ params, searchParams }: Props) {
     ...p.levelsOfCare,
     ...p.supportServices,
   ];
-  const rows = all.filter(
-    (p) =>
-      (!state || states(p).includes(state)) &&
-      (!service || services(p).includes(service)) &&
-      [p.programName, p.publicCity]
-        .join(" ")
-        .toLowerCase()
-        .includes(String(q || "").toLowerCase()),
-  );
   const unique = (values: string[]) =>
     [...new Set(values.filter(Boolean))].sort();
-  const regions = unique(all.flatMap(states));
+  const stateKey = (value: string) => parseSearchLocation(value)?.state.code || value;
+  const regions = unique(all.flatMap(states).map(stateKey));
+  const selected = unique([state ?? []].flat().map(stateKey)).filter(value => regions.includes(value));
+  const rows = selected.length
+    ? all.filter(p => states(p).some(value => selected.includes(stateKey(value))))
+    : all;
   const regionName = (value: string) =>
     parseSearchLocation(value)?.state.coverage || value;
   const options = unique(all.flatMap(services));
@@ -132,8 +127,6 @@ export default async function Directory({ params, searchParams }: Props) {
         select: { url: true },
       })
     )?.url;
-  const base = "/organizations/" + d.slug;
-  const filtered = !!(q || state || service);
   const session = await getClerkSessionUserId();
   const viewer = await listingViewer(session);
   const groups = new Map<string, typeof rows>();
@@ -210,75 +203,12 @@ export default async function Directory({ params, searchParams }: Props) {
             </Card>
           )}
           <section id="locations" className="mt-6 scroll-mt-24">
-            <section className="mb-6">
-              <h2 className="text-xl font-semibold">Find a location</h2>
-              <form
-                action={base + "#locations"}
-                className="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
-              >
-                <label className="grid min-w-0 gap-1 text-sm font-medium">
-                  City or program
-                  <input
-                    className="min-w-0 rounded-xl border px-3 py-2.5 font-normal"
-                    type="search"
-                    name="q"
-                    placeholder="Search by city or name"
-                    defaultValue={q}
-                  />
-                </label>
-                {(
-                  [
-                    ["state", "State", state, regions],
-                    ["service", "Service", service, options],
-                  ] as const
-                ).map(
-                  ([key, label, value, choices]) =>
-                    choices.length > 0 && (
-                      <label
-                        key={key}
-                        className="grid min-w-0 gap-1 text-sm font-medium"
-                      >
-                        {label}
-                        <select
-                          name={key}
-                          defaultValue={value}
-                          className="w-full min-w-0 rounded-xl border bg-white px-3 py-2.5 font-normal"
-                        >
-                          <option value="">All {key}s</option>
-                          {choices.map((x) => (
-                            <option key={x} value={x}>
-                              {key === "state" ? regionName(x) : x}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    ),
-                )}
-                <button className="ac-button ac-button--primary mt-1">
-                  <Search size={17} aria-hidden="true" />
-                  Find locations
-                </button>
-                {filtered && (
-                  <Link
-                    href={base + "#locations"}
-                    className="col-span-full text-left text-sm underline"
-                  >
-                    Clear filters
-                  </Link>
-                )}
-              </form>
-            </section>
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <h2 className="text-xl font-semibold">
-                Locations ({rows.length})
-              </h2>
-              {filtered && (
-                <Link
-                  className="ac-inline-link mt-2 text-sm"
-                  href={base + "#locations"}
-                >
-                  View all {all.length} locations
-                </Link>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold" aria-live="polite">Locations ({rows.length})</h2>
+              {regions.length > 1 && (
+                <OrganizationStateFilter selected={selected} options={regions.map(value => ({
+                  value, label: regionName(value)
+                }))} />
               )}
             </div>
             <div

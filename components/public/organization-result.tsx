@@ -3,7 +3,7 @@ import Link from "next/link";
 import { MapPin, ArrowRight } from "lucide-react";
 import { approximatePublicPoint, milesBetween } from "@/lib/public-location";
 import { isVirtualOnly } from "@/lib/virtual-care";
-import type { Provider } from "@/lib/public-organizations";
+import { matchingPlaces, type Provider } from "@/lib/public-organizations";
 
 type Match = {
   id: string;
@@ -35,9 +35,6 @@ export function OrganizationResult({
   image: string;
 }) {
   const locations = matches.filter((p) => !isVirtualOnly(p));
-  const states = [
-    ...new Set(locations.map((p) => p.publicState).filter(Boolean)),
-  ].sort();
   const nearby = center
     ? locations
         .flatMap((p) => {
@@ -52,7 +49,7 @@ export function OrganizationResult({
         })
         .sort((a, b) => a.distance - b.distance)[0]
     : null;
-  const place = nearby?.p ?? locations[0];
+
   return (
     <Link
       href={"/organizations/" + directory.slug}
@@ -86,17 +83,12 @@ export function OrganizationResult({
             <MapPin size={15} aria-hidden="true" />
             {nearby
               ? `Nearest match · ${nearby.p.publicCity}, ${nearby.p.publicState} · ~${nearby.distance.toFixed(1)} mi`
-              : !place
-                ? "Virtual care"
-                : locations.length === 1
-                  ? [place.publicCity, place.publicState]
-                      .filter(Boolean)
-                      .join(", ")
-                  : states.join(" · ")}
+              : matchingPlaces(locations)}
           </p>
           {matches.length < count && (
             <p className="text-sm">
-              {matches.length} of {count} locations match your search
+              {matches.length} of {count} locations{" "}
+              {matches.length === 1 ? "matches" : "match"} your search
             </p>
           )}
           {directory.description && (

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   automaticSlug,
   groupResults,
+  matchingPlaces,
   publicDirectory,
   type Provider,
 } from "../lib/public-organizations";
@@ -78,4 +79,15 @@ test("hidden directories never split a provider into multiple results", () => {
     publicDirectory({ ...group, directory: page, _count: { profiles: 0 } }),
     null,
   );
+});
+test("organization results label the matching cities, including multiple offices in one city", () => {
+  const md = { publicCity: "Baltimore", publicState: "MD" };
+  const va = { publicCity: "Alexandria", publicState: "VA" };
+  assert.equal(matchingPlaces([md, md]), "Baltimore, MD");
+  assert.equal(matchingPlaces([md, va, md]), "Alexandria, VA · Baltimore, MD");
+  assert.equal(
+    matchingPlaces([va, { ...va, publicState: "LA" }]),
+    "Alexandria, LA · Alexandria, VA",
+  );
+  assert.equal(matchingPlaces([]), "Virtual care");
 });

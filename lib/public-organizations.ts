@@ -67,3 +67,26 @@ export function groupResults<T extends { organization: Provider }>(
   }
   return results;
 }
+
+export function matchingPlaces(
+  locations: readonly { publicCity: string; publicState: string }[],
+) {
+  if (!locations.length) return "Virtual care";
+  const cities = [
+    ...new Set(
+      locations
+        .map((p) =>
+          [p.publicCity.trim(), p.publicState.trim()]
+            .filter(Boolean)
+            .join(", "),
+        )
+        .filter(Boolean),
+    ),
+  ].sort();
+  if (cities.length <= 3) return cities.join(" · ") || "Location not listed";
+  return (
+    [...new Set(locations.map((p) => p.publicState.trim()).filter(Boolean))]
+      .sort()
+      .join(" · ") || "Multiple locations"
+  );
+}

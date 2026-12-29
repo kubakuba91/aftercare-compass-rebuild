@@ -55,7 +55,7 @@ export function OrganizationResult({
       href={"/organizations/" + directory.slug}
       id={"listing-" + matches[0].id}
       className={
-        "group block overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-md focus-ring " +
+        "group relative isolate block overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:shadow-md focus-ring " +
         (selected ? "ring-2 ring-primary" : "")
       }
     >

@@ -721,9 +721,9 @@ dialog::backdrop {
 .search-result-heading-main { min-width: 0; flex: 1; }
 .search-result-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 5px; }
 /* One semantic link covers the card; independent controls sit above it. */
-.search-result-title::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
-.search-result-title:focus-visible { outline: none; }
-:root:not([data-pointer-focus]) .search-result-title:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -3px; }
+.search-result-card a.search-result-title::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
+.search-result-card a.search-result-title:focus-visible { outline: none; }
+:root:not([data-pointer-focus]) .search-result-card a.search-result-title:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -3px; }
 .search-result-footer > button,
 .search-result-footer > div > div > button,
 .search-result-call,

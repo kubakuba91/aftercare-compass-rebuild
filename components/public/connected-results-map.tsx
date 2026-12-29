@@ -11,7 +11,7 @@ type MapListing = {
   virtualOnly: boolean;
 };
 
-export function ConnectedResultsMap({ listings, selected }: { listings: MapListing[]; selected: string }) {
+export function ConnectedResultsMap({ listings, selected, organization = false }: { listings: MapListing[]; selected: string; organization?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -43,7 +43,12 @@ export function ConnectedResultsMap({ listings, selected }: { listings: MapListi
           const tooltip = document.createElement("span");
           tooltip.textContent = point.name;
           marker.bindTooltip(tooltip);
-          marker.on("click", () => router.push(point.selectionHref, { scroll: false }));
+          marker.on("click", () => {
+            if (organization) {
+              window.location.hash = point.selectionHref;
+              document.getElementById("listing-" + point.slug)?.focus({preventScroll:true});
+            } else router.push(point.selectionHref, { scroll: false });
+          });
           bounds.extend(latLng);
         }
         if (points.length) map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
@@ -58,19 +63,19 @@ export function ConnectedResultsMap({ listings, selected }: { listings: MapListi
     }
     void initialize();
     return () => { canceled = true; resize?.disconnect(); map?.remove(); };
-  }, [points, router, selected]);
+  }, [points, router, selected, organization]);
 
   useEffect(() => {
     if (!selected) return;
     document.getElementById(`listing-${selected}`)?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [selected]);
 
-  return <aside aria-label="Listing map" className="h-fit rounded-lg border border-border bg-white p-3 shadow-sm lg:sticky lg:top-24">
+  return <aside aria-label="Listing map" className={`h-fit rounded-lg border border-border bg-white p-3 shadow-sm lg:sticky lg:top-24 ${organization ? "row-start-1 lg:col-start-2" : ""}`}>
     <div className="relative isolate overflow-hidden rounded-md border border-border bg-[#eef0ed]">
-      <div ref={container} role="region" aria-label="Map of approximate listing locations" className="h-[360px] lg:h-[520px]" />
+      <div ref={container} role="region" aria-label="Map of approximate listing locations" className={organization ? "h-64 lg:h-[min(68vh,640px)]" : "h-[360px] lg:h-[520px]"} />
       {status !== "ready" ? <p role="status" className="absolute inset-0 z-[1000] grid place-items-center bg-white/90 p-6 text-center text-sm text-muted-foreground">{status === "error" ? "The map could not load. You can still browse the listings." : "Loading map…"}</p> : null}
     </div>
-    <p className="mt-2 text-xs leading-5 text-muted-foreground">Approximate locations. Select a numbered pin to highlight its listing.</p>
+    <p className="mt-2 text-xs leading-5 text-muted-foreground">{"Approximate locations. "}{organization && "Some pins show city centers. "}Select a numbered pin to highlight its listing.</p>
     {!points.length ? <p className="text-xs leading-5 text-muted-foreground">No map locations are available for these results.</p> : points.length < listings.filter(listing => !listing.virtualOnly).length ? <p className="text-xs leading-5 text-muted-foreground">Some listings do not have a public map location.</p> : null}
   </aside>;
 }

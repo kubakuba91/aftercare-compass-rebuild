@@ -6,7 +6,7 @@ import { profilePlaceholderAlt, profilePlaceholderImage } from "@/lib/public-pro
 
 type GalleryProfile = { slug: string; programName: string; type: string; images: ProfileImage[] };
 
-export function ProfileGallery({ profile, preview = false }: { profile: GalleryProfile; preview?: boolean }) {
+export function ProfileGallery({ profile, preview = false, organization = false }: { profile: GalleryProfile; preview?: boolean; organization?: boolean }) {
   const images = profile.images.slice(0, 3);
   return <div className={`ac-gallery ac-gallery--${images.length > 1 ? "multiple" : "single"}`}>
     {images.length ? images.map((image, index) => <div className="ac-gallery-image" key={image.id}>
@@ -15,7 +15,7 @@ export function ProfileGallery({ profile, preview = false }: { profile: GalleryP
     </div>) : <div className="ac-gallery-image">
       <AdaptiveProfileImage alt={profilePlaceholderAlt(profile.type)} priority sizes="100vw" src={profilePlaceholderImage(profile.type)} />
     </div>}
-    {images.length > 0 ? <Link className="ac-gallery-all ac-button ac-button--secondary focus-ring" href={`/profiles/${profile.slug}/photos${preview ? "?preview=1" : ""}`}>
+    {!organization && images.length > 0 ? <Link className="ac-gallery-all ac-button ac-button--secondary focus-ring" href={`/profiles/${profile.slug}/photos${preview ? "?preview=1" : ""}`}>
       <Images aria-hidden="true" size={18} />View all photos ({profile.images.length})
     </Link> : null}
   </div>;

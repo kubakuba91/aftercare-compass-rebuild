@@ -1,3 +1,4 @@
+import { directoryIndex } from "@/lib/directory-index";
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { hasValidDatabaseUrl } from "@/lib/database-status";
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     select: { slug: true, updatedAt: true },
     orderBy: { slug: "asc" }
   }) : [];
-  const directories = hasValidDatabaseUrl() ? await prisma.organizationDirectory.findMany({where:{published:true,organization:{profiles:{some:{status:"published"}}}},select:{slug:true}}) : [];
+  const directories = hasValidDatabaseUrl() ? await directoryIndex() : [];
   const publicPages = ["/", "/search", "/about", "/for-case-managers", "/for-providers", "/resources", "/resources/recovery-house-owners", "/resources/community", "/library", "/pricing", "/contact", "/privacy-policy", "/terms-of-service"];
   return [
     ...directories.map(d=>({url:publicSeoUrl("/organizations/"+d.slug)})),

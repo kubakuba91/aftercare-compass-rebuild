@@ -11,7 +11,7 @@ import {
   preview,
 } from "@/lib/organization-review-data";
 import { suggestions, blocked } from "@/lib/association-review";
-import { slugify } from "@/lib/slug";
+import { automaticSlug, publicDirectory } from "@/lib/public-organizations";
 import { manage } from "./actions";
 import "./review.css";
 
@@ -53,6 +53,14 @@ export default async function Page({
     </>
   ) : null;
   const roster = org?.profiles || [];
+  const livePage =
+    org &&
+    publicDirectory({
+      ...org,
+      _count: {
+        profiles: roster.filter((p) => p.status === "published").length,
+      },
+    });
   const pick = (allowed?: string[]) =>
     roster
       .filter(
@@ -586,7 +594,7 @@ export default async function Page({
                 <input
                   name="slug"
                   readOnly={!!dir}
-                  defaultValue={dir?.slug || slugify(org.name)}
+                  defaultValue={dir?.slug || automaticSlug(org)}
                 />
               </label>
               <label>
@@ -608,15 +616,23 @@ export default async function Page({
                 <input
                   name="published"
                   type="checkbox"
-                  defaultChecked={dir?.published}
+                  defaultChecked={!!livePage}
                 />{" "}
                 Publish page and affiliations
               </label>
+              <p>
+                Groups with two or more published locations get a public page
+                automatically. Saving this form sets an explicit publication
+                preference. Each organization gets one search result even when its
+                page is hidden. Visitors can expand that result to see matching locations.
+              </p>
               <button name="op" value="directory">
                 Save page
               </button>
-              {dir?.published && (
-                <Link href={"/organizations/" + dir.slug}>View directory</Link>
+              {livePage && (
+                <Link href={"/organizations/" + livePage.slug}>
+                  View directory
+                </Link>
               )}
             </form>
           </details>

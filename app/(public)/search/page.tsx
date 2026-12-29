@@ -1,3 +1,6 @@
+import {groupResults} from "@/lib/public-organizations";
+import {directoryIndex} from "@/lib/directory-index";
+import {OrganizationResult,LocationMatches} from "@/components/public/organization-result";
 import { isInsuranceCoverage, insuranceOptionsForSelection } from "@/lib/marci/vocabulary";
 import { normalizeConnectedSearchQuery } from "@/lib/marci/normalize-query";
 import { redirect } from "next/navigation";
@@ -404,9 +407,14 @@ export default async function SearchPage({
   // Once a radius has a geographic center, the distance check is the location
   // filter. Keeping the text-location predicate here would exclude valid nearby
   // listings in neighboring cities before their distance can be calculated.
+  const keyword = appliedLocation ? searchKeywords : q;
+  const matchingOrganizations = keyword && !localWithoutData
+    ? (await directoryIndex()).filter(d => d.displayName.toLowerCase().includes(keyword.toLowerCase())).map(d => d.orgId)
+    : [];
   if (q && !radiusCenter && !query.virtualState) {
     andFilters.push(appliedLocation ? searchLocationWhere(appliedLocation) : {
       OR: [
+        { orgId: { in: matchingOrganizations } },
         { programName: { contains: q, mode: Prisma.QueryMode.insensitive } },
         { publicCity: { contains: q, mode: Prisma.QueryMode.insensitive } },
         { publicState: { contains: q, mode: Prisma.QueryMode.insensitive } },
@@ -417,6 +425,7 @@ export default async function SearchPage({
   }
 
   if (searchKeywords && appliedLocation) andFilters.push({ OR: [
+    { orgId: { in: matchingOrganizations } },
     { programName: { contains: searchKeywords, mode: Prisma.QueryMode.insensitive } },
     { description: { contains: searchKeywords, mode: Prisma.QueryMode.insensitive } }
   ] });
@@ -489,21 +498,18 @@ export default async function SearchPage({
       }
     }
   } satisfies Prisma.AftercareProfileFindManyArgs;
-  const needsGlobalRanking = Boolean(radiusCenter) || sort === "recommended";
-  const [rawProfiles, databaseTotal] = await Promise.all([
-    localWithoutData ? Promise.resolve([]) : prisma.aftercareProfile.findMany({
+  // Group every sort before pagination, then load full details only for this page.
+  const rawProfiles = localWithoutData ? [] : await prisma.aftercareProfile.findMany({
       where, orderBy: profileQuery.orderBy,
-      ...(needsGlobalRanking ? {} : {skip: offset, take: SEARCH_PAGE_SIZE}),
       select: {
+        slug:true, bedsAvailable:true, acceptingNewPatients:true,
         id: true, programName: true, publicCity: true, publicState: true,
         verificationTier: true, ownershipStatus: true,
         type: true, telehealthMode: true, statesServed: true,
         latitude: true, longitude: true, publicLatitude: true, publicLongitude: true,
         organization: profileQuery.select.organization
       }
-    }),
-    localWithoutData ? Promise.resolve(0) : radiusCenter ? Promise.resolve(null) : prisma.aftercareProfile.count({ where })
-  ]);
+    });
   const radiusMatches = radiusMiles && radiusCenter && !query.virtualState
     ? rawProfiles
         .map((profile) => {
@@ -526,12 +532,16 @@ export default async function SearchPage({
         .sort((first, second) => sort === "distance" ? first.distanceMiles - second.distanceMiles : 0)
         .map((item) => item.profile)
     : null;
-  const totalListings = radiusMatches ? radiusMatches.length : databaseTotal ?? rawProfiles.length;
+
   const candidates = radiusMatches ?? rawProfiles;
   const orderedCandidates = sort === "recommended"
     ? rankRecommendedProfiles(candidates, appliedLocation || radiusCenter || query.virtualState ? "" : q)
     : candidates;
-  const pageCandidates = needsGlobalRanking ? orderedCandidates.slice(offset, offset + SEARCH_PAGE_SIZE) : orderedCandidates;
+  const results = groupResults(orderedCandidates);
+  const totalListings = results.length;
+  const pageResults = results.slice(offset, offset + SEARCH_PAGE_SIZE);
+  const pageCandidates = pageResults.map(result => result.first);
+  const groupsById = new Map(pageResults.map(result => [result.first.id, result]));
   const detailProfiles = pageCandidates.length ? await prisma.aftercareProfile.findMany({
     where: {AND: [where, {id: {in: pageCandidates.map(profile => profile.id)}}]},
     select: profileQuery.select
@@ -596,7 +606,7 @@ export default async function SearchPage({
         </div> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-black/5 pb-2 sm:gap-x-6 sm:gap-y-3 sm:pb-4">
           <h1 className="text-base leading-6 font-semibold tracking-[-0.02em] text-[#17212b] sm:text-2xl">
-            {localWithoutData ? "Search preview · " : ""}{totalListings.toLocaleString("en-US")} {type === "sober_living" ? (totalListings === 1 ? "home" : "homes") : (totalListings === 1 ? "program" : "programs")}
+            {localWithoutData ? "Search preview · " : ""}{totalListings.toLocaleString("en-US")} {totalListings === 1 ? "result" : "results"}
             {query.virtualState ? ` serving ${query.virtualState}` : radiusCenter ? ` near ${q}` : appliedLocation ? ` in ${appliedLocation.city ? `${appliedLocation.city}, ` : ""}${appliedLocation.state.name}` : " in your search"}
           </h1>
           <div className="ml-auto shrink-0">
@@ -620,6 +630,14 @@ export default async function SearchPage({
             totalCount={totalListings}>
           {profiles.length ? (
             profiles.map((profile, index) => {
+              const group = groupsById.get(profile.id);
+              if (group?.directory) return <OrganizationResult key={profile.id}
+                directory={group.directory} number={offset + index + 1}
+                count={profile.organization._count.profiles} matches={group.members}
+                selected={group.members.some(p=>p.id===selectedListingId)} center={radiusCenter}
+                image={profile.images[0]?.url || profilePlaceholderImage(profile.type)} />;
+              if (group && group.members.length > 1) return <LocationMatches key={profile.id}
+                matches={group.members} number={offset + index + 1} />;
               const matchReasons = searchMatchReasons(profile, { type: query.marci === "1" ? type : undefined, location: appliedLocation && !isVirtualOnly(profile) ? locationText : undefined, population, mat, matAny, maxPrice });
               for (const value of profile.insuranceAccepted.filter(value => insurance.includes(value))) matchReasons.push(`Reports accepting ${value}`);
               const populationSummary = Array.from(new Set([...populationLabels(profile.populationServedOptions), ...profile.specialtyPopulations]
@@ -780,25 +798,29 @@ export default async function SearchPage({
           </LoadMoreListings>
         </div>
         {virtualSearch || localWithoutData ? null : <PaginatedLocationMap key={pagesKey} searchKey={pagesKey} page={page}
-          listings={profiles.filter((profile) => !isVirtualOnly(profile)).map((profile) => ({
+          listings={pageResults.flatMap((result,index) => result.members.filter(profile => !isVirtualOnly(profile)).map(profile => {
+            const point = approximatePublicPoint({
+              id:profile.id, publicCity:profile.publicCity, publicState:profile.publicState,
+              latitude:profile.latitude ? Number(profile.latitude):null, longitude:profile.longitude ? Number(profile.longitude):null,
+              publicLatitude:profile.publicLatitude ? Number(profile.publicLatitude):null, publicLongitude:profile.publicLongitude ? Number(profile.publicLongitude):null
+            });
+            return {
             id: profile.id,
             slug: profile.slug,
-            resultNumber: offset + profiles.indexOf(profile) + 1,
+            resultNumber: offset + index + 1,
             programName: profile.programName,
             type: profile.type,
             publicCity: profile.publicCity,
             publicState: profile.publicState,
-            latitude: profile.latitude ? Number(profile.latitude) : null,
-            longitude: profile.longitude ? Number(profile.longitude) : null,
-            publicLatitude: profile.publicLatitude ? Number(profile.publicLatitude) : null,
-            publicLongitude: profile.publicLongitude ? Number(profile.publicLongitude) : null,
+            latitude:null, longitude:null,
+            publicLatitude:point?.lat ?? null, publicLongitude:point?.lng ?? null,
             isAvailable: Boolean(
               profile.type === ProfileType.sober_living
                 ? canUseLiveAvailability(profile.organization, profile) && profile.bedsAvailable
                 : profile.acceptingNewPatients
             ),
-            selectionHref: selectedListingHref(profile.id)
-          }))}
+            selectionHref: result.directory || result.members.length > 1 ? "/profiles/" + profile.slug : selectedListingHref(profile.id)
+          }; }))}
           selectedListingId={selectedListingId}
         />}
       </div>

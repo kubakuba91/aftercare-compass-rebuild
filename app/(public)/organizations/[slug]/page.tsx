@@ -1,3 +1,4 @@
+import { directoryIndex } from "@/lib/directory-index";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,60 +13,54 @@ type Props = {
   searchParams: Promise<{ state?: string; q?: string; service?: string }>;
 };
 const load = cache(async (slug: string) => {
-  const d = await prisma.organizationDirectory.findFirst({
-    where: {
-      slug,
-      published: true,
-      organization: { profiles: { some: { status: "published" } } },
-    },
-    include: {
-      organization: {
+  const d = (await directoryIndex()).find((page) => page.slug === slug);
+  if (!d) notFound();
+  const organization = await prisma.organization.findUnique({
+    where: { id: d.orgId },
+    select: {
+      type: true,
+      subscriptionPlan: true,
+      subscriptionStatus: true,
+      trialEndsAt: true,
+      _count: {
         select: {
+          users: { where: { isActive: true, role: "aftercare_admin" } },
+        },
+      },
+      profiles: {
+        where: { status: "published" },
+        orderBy: [
+          { publicState: "asc" },
+          { publicCity: "asc" },
+          { programName: "asc" },
+        ],
+        select: {
+          id: true,
+          slug: true,
+          programName: true,
           type: true,
-          subscriptionPlan: true,
-          subscriptionStatus: true,
-          trialEndsAt: true,
-          _count: {
-            select: {
-              users: { where: { isActive: true, role: "aftercare_admin" } },
-            },
-          },
-          profiles: {
-            where: { status: "published" },
-            orderBy: [
-              { publicState: "asc" },
-              { publicCity: "asc" },
-              { programName: "asc" },
-            ],
-            select: {
-              id: true,
-              slug: true,
-              programName: true,
-              type: true,
-              telehealthMode: true,
-              statesServed: true,
-              publicCity: true,
-              publicState: true,
-              publicLatitude: true,
-              publicLongitude: true,
-              ownershipStatus: true,
-              bedsAvailable: true,
-              acceptingNewPatients: true,
-              levelsOfCare: true,
-              supportServices: true,
-              images: {
-                orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
-                take: 1,
-                select: { url: true },
-              },
-            },
+          telehealthMode: true,
+          statesServed: true,
+          publicCity: true,
+          publicState: true,
+          publicLatitude: true,
+          publicLongitude: true,
+          ownershipStatus: true,
+          bedsAvailable: true,
+          acceptingNewPatients: true,
+          levelsOfCare: true,
+          supportServices: true,
+          images: {
+            orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
+            take: 1,
+            select: { url: true },
           },
         },
       },
     },
   });
-  if (!d) notFound();
-  return d;
+  if (!organization?.profiles.length) notFound();
+  return { ...d, organization };
 });
 export async function generateMetadata({ params }: Props) {
   const d = await load((await params).slug);

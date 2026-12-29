@@ -1,3 +1,5 @@
+import { directoryIndex } from "@/lib/directory-index";
+import { publicDirectory } from "@/lib/public-organizations";
 import { redirect, notFound } from "next/navigation";
 import { getRequiredClerkIdentity } from "@/lib/current-user";
 import { orgInclude, scope } from "@/lib/organization-review-data";
@@ -53,17 +55,26 @@ export default async function Access({
       </main>
     );
   if (!invite && !slug) notFound();
-  const where = invite
-    ? { id: invite.orgId }
-    : {
-        directory: { is: { published: true, slug } },
-        profiles: { some: { status: "published" as const } },
-      };
+  const target =
+    invite?.orgId ||
+    (await directoryIndex()).find((d) => d.slug === slug)?.orgId;
+  if (!target) notFound();
+  const where = { id: target };
   const org = await prisma.organization.findFirst({
     where,
     include: orgInclude,
   });
-  if (!org) notFound();
+  if (
+    !org ||
+    (!invite &&
+      publicDirectory({
+        ...org,
+        _count: {
+          profiles: org.profiles.filter((p) => p.status === "published").length,
+        },
+      })?.slug !== slug)
+  )
+    notFound();
   const orgId = org.id;
   const stamp = scope(org);
   const email = identity.email;

@@ -9,7 +9,7 @@ export function OrganizationLink({ org }: { org: Provider }) {
     <p className="my-1 text-sm text-slate-600">
       Part of{" "}
       <Link
-        className="font-semibold underline underline-offset-2"
+        className="relative z-[2] font-semibold underline underline-offset-2"
         href={"/organizations/" + d.slug}
       >
         {d.displayName} ({org._count.profiles})

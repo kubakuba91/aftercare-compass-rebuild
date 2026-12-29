@@ -44,10 +44,11 @@ test("group before pagination, retain ranked position, matching pins and single-
   assert.equal(results[0].first.id, 5);
   assert.equal(results[0].members.length, 28);
   assert.equal(results[1].first, single);
-  assert.equal(
-    groupResults([matches[3]])[0].directory?.displayName,
-    group.name,
-  );
+  assert.equal(results[0].directory?.displayName, group.name);
+  const [local] = groupResults([matches[3]]);
+  assert.equal(local.directory, null);
+  assert.equal(local.first, matches[3]);
+  assert.equal(publicDirectory(local.first.organization)?.displayName, group.name);
   assert.equal(
     groupResults(
       matches.map((m) => ({

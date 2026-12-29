@@ -123,16 +123,17 @@ test(
               select: { organization: { select: affiliationSelect } },
             }),
           ).map((g) => [
-            g.directory?.displayName,
+            g.first.organization.name,
+            g.directory ? "organization" : "location",
             g.members.length,
             g.first.organization._count.profiles,
           ]);
         assert.deepEqual(await search("Alexandria, VA"), [
-          ["A", 2, 3],
-          ["B", 1, 2],
+          ["A", "organization", 2, 3],
+          ["B", "location", 1, 2],
         ]);
-        assert.deepEqual(await search("Alexandria, LA"), [["A", 1, 3]]);
-        assert.deepEqual(await search("Annapolis, MD"), [["B", 1, 2]]);
+        assert.deepEqual(await search("Alexandria, LA"), [["A", "location", 1, 3]]);
+        assert.deepEqual(await search("Annapolis, MD"), [["B", "location", 1, 2]]);
         assert.deepEqual(await search("Richmond, VA"), []);
         throw rollback;
       }),

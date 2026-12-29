@@ -53,6 +53,8 @@ export function groupResults<T extends { organization: Provider }>(
     const org = item.organization;
     const prior = groups.get(org.id);
     if (prior) {
+      // Only switch to an organization card once a second location matches.
+      if (prior.members.length === 1) prior.directory = publicDirectory(org);
       prior.members.push(item);
       continue;
     }
@@ -60,8 +62,7 @@ export function groupResults<T extends { organization: Provider }>(
       org._count.profiles > 1 &&
       org.type !== "referent" &&
       !org.id.startsWith("system-unclaimed-");
-    const directory = grouped ? publicDirectory(org) : null;
-    const result = { first: item, members: [item], directory };
+    const result = { first: item, members: [item], directory: null };
     results.push(result);
     if (grouped) groups.set(org.id, result);
   }

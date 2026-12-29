@@ -20,6 +20,7 @@ import { Tag } from "@/components/ui/tag";
 import { getClerkSessionUserId } from "@/lib/current-user";
 import { parseSearchLocation } from "@/lib/search-location";
 import {
+  ArrowRight,
   ExternalLink,
   House,
   Search,
@@ -150,7 +151,7 @@ export default async function Directory({ params, searchParams }: Props) {
           </div>
 
           <Card className="ac-profile-hero min-w-0" id="organization-overview">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
                 {logo && (
                   <Image
@@ -164,15 +165,16 @@ export default async function Directory({ params, searchParams }: Props) {
                 )}
                 <h1 className="ac-page-heading min-w-0 break-words">{d.displayName}</h1>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:justify-end">
+              <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-sm md:justify-end">
                 {d.website && (
                   <a className="ac-inline-link" href={d.website} rel="noopener noreferrer" target="_blank">
                     Visit website <ExternalLink size={15} aria-hidden="true" />
                   </a>
                 )}
-                <a className="focus-ring rounded text-muted-foreground underline underline-offset-4 hover:text-primary"
+                <a className="focus-ring ac-button ac-button--primary w-full sm:w-auto"
                   href={dashboardAppUrl("/organization-access?slug=" + d.slug)}>
                   {o._count.users ? "Request access" : "Claim this organization"}
+                  <ArrowRight size={16} aria-hidden="true" />
                 </a>
               </div>
             </div>

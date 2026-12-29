@@ -14,12 +14,12 @@ export function SearchSortDropdown({ value, canSortByDistance }: { value: Search
   const label = options.find((option) => option.key === value)?.label ?? "Recommended";
 
   return (
-    <div className="ml-auto flex items-center gap-2 text-sm" aria-busy={isPending}>
+    <div className="ml-auto flex items-center gap-1.5 text-xs sm:gap-2 sm:text-sm" aria-busy={isPending}>
       <span className="shrink-0 text-muted-foreground">Sort by</span>
       <Dropdown>
         <Dropdown.Trigger
           aria-label={`Sort by: ${label}`}
-          className="focus-ring flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-white px-3 py-2 text-sm font-semibold shadow-sm transition-colors hover:border-[#12185f]/40 disabled:opacity-60 sm:min-w-48"
+          className="focus-ring flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-colors hover:border-[#12185f]/40 disabled:opacity-60 sm:min-w-48 sm:gap-3 sm:rounded-xl sm:px-3 sm:py-2 sm:text-sm"
           isDisabled={isPending}
         >
           <span>{label}</span>

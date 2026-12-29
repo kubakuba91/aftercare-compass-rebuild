@@ -586,14 +586,14 @@ export default async function SearchPage({
         verified={verified}
       />
       <main className="bg-[#f4f3ef]">
-        <div className="shell py-8">
+        <div className="shell py-4 sm:py-8">
         {needsClarification ? <div className="mb-4 rounded-lg border border-primary/10 bg-white p-4 text-sm" role="alert">
           <p className="font-semibold">{query.marciNotice === "unavailable" ? "Search is temporarily unavailable" : "Let’s adjust your search"}</p>
           <p className="mt-1 text-muted-foreground">{query.marciNotice === "unavailable" ? "We couldn’t interpret your search right now. Try again, or enter a city and state and choose your filters." : "We couldn’t use every detail in your search. Try a city and state with a few key needs, or choose your filters."}</p>
           <Link className="mt-2 inline-block underline" href={removeSearchFilterHref({ ...query, manual: "1", q: undefined, parsedQ: undefined, searchLocation: undefined, searchKeywords: undefined, filters: "1" }, "marciNotice")}>Choose filters manually</Link>
         </div> : null}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-black/5 pb-4">
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#17212b]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-black/5 pb-2 sm:gap-x-6 sm:gap-y-3 sm:pb-4">
+          <h1 className="text-base leading-6 font-semibold tracking-[-0.02em] text-[#17212b] sm:text-2xl">
             {localWithoutData ? "Search preview · " : ""}{totalListings.toLocaleString("en-US")} {type === "sober_living" ? (totalListings === 1 ? "home" : "homes") : (totalListings === 1 ? "program" : "programs")}
             {query.virtualState ? ` serving ${query.virtualState}` : radiusCenter ? ` near ${q}` : appliedLocation ? ` in ${appliedLocation.city ? `${appliedLocation.city}, ` : ""}${appliedLocation.state.name}` : " in your search"}
           </h1>
@@ -602,7 +602,7 @@ export default async function SearchPage({
           </div>
         </div>
 
-      <div className={`grid gap-5 py-6 ${virtualSearch ? "" : "lg:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] lg:items-start"}`}>
+      <div className={`grid gap-4 py-3 sm:gap-5 sm:py-6 ${virtualSearch ? "" : "lg:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] lg:items-start"}`}>
         <div className="grid gap-4">
           {radiusMiles && !radiusCenter ? (
             <Card className="border-amber-200 bg-amber-50">

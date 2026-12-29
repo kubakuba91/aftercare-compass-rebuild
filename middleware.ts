@@ -10,6 +10,7 @@ import {
 import { hasValidClerkRuntimeConfig } from "@/lib/clerk-config";
 
 const dashboardSurfacePrefixes = [
+  "/organization-access",
   "/dashboard",
   "/sign-in",
   "/sign-up",
@@ -19,6 +20,7 @@ const dashboardSurfacePrefixes = [
 ] as const;
 
 const publicSurfacePrefixes = [
+  "/organizations",
   "/search",
   "/profiles",
   "/privacy-policy",
@@ -67,6 +69,7 @@ function canonicalSurfaceRedirect(req: NextRequest) {
 
 const isProtectedRoute = createRouteMatcher([
   "/auth/complete(.*)",
+  "/organization-access(.*)",
   "/dashboard(.*)",
   "/onboarding/start(.*)",
   "/onboarding/aftercare(.*)",
@@ -81,6 +84,11 @@ const authMiddleware = clerkMiddleware(async (auth, req) => {
     const { userId, redirectToSignIn } = await auth();
 
     if (!userId) {
+      if (req.nextUrl.pathname === "/organization-access") {
+        const login = new URL("/sign-in", req.url);
+        login.searchParams.set("redirect_url", req.nextUrl.pathname + req.nextUrl.search);
+        return NextResponse.redirect(login);
+      }
       if (req.nextUrl.pathname.startsWith("/onboarding/start")) {
         const signUpUrl = new URL("/sign-up", req.url);
         return NextResponse.redirect(signUpUrl);

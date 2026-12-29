@@ -860,7 +860,7 @@ export default async function AdminDashboardPage({
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="flex items-center gap-3">
                 <Building2 className="text-primary" size={24} />
-                <h2 className="text-xl font-semibold">Organizations</h2>
+                <h2 className="text-xl font-semibold">Organizations</h2><Link className="text-sm underline" href="/dashboard/admin/organizations">Suggested associations</Link>
               </div>
               <form className="flex w-full items-center gap-2 lg:w-[420px]" method="get">
                 <input name="tab" type="hidden" value="organizations" />
@@ -912,7 +912,7 @@ export default async function AdminDashboardPage({
                   return (
                     <tr className="border-b border-border last:border-0" key={organization.id}>
                       <td className="py-4 pr-4">
-                        <p className="font-semibold">{organization.name}</p>
+                        <p className="font-semibold">{organization.name}</p>{organization.type!=="referent"&&!organization.id.startsWith("system-unclaimed-")&&<Link className="text-sm underline" href={"/dashboard/admin/organizations?org="+organization.id}>Manage programs & access</Link>}
                         <p className="mt-1 text-xs text-muted-foreground">{organization.email || organization.phone || "No contact listed"}</p>
                       </td>
                       <td className="py-4 pr-4"><Badge>{organizationLabel(organization.type)}</Badge></td>

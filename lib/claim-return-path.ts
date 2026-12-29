@@ -1,4 +1,6 @@
-/** Only allow profile claim destinations through the authentication flow. */
+export function organizationReturnPath(value: string | string[] | undefined) {
+  return typeof value === "string" && /^\/organization-access\?(?:token=[a-f0-9]{64}|slug=[a-z0-9-]{1,80})$/.test(value) ? value : null
+}
 export function claimReturnPath(value: string | string[] | undefined): string | null {
   if (typeof value !== "string" || !value.startsWith("/")) return null;
   const base = "https://claim-return.invalid";

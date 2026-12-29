@@ -8,6 +8,7 @@ import { EditableSearchChip } from "@/components/public/editable-search-chip";
 import { searchMatchReasons } from "@/lib/marci/search";
 import { searchSummary } from "@/lib/search-summary";
 import { matOptions as knownMatOptions } from "@/lib/sober-living-onboarding";
+import {OrganizationLink,affiliationSelect} from "@/components/public/organization-link";
 import { populationLabels, populationFilterValues } from "@/lib/population-labels";
 import { ContactProgramDialog } from "@/components/public/contact-program-dialog";
 import { removeSearchFilterHref } from "@/lib/search-filter-chips";
@@ -467,6 +468,7 @@ export default async function SearchPage({
       roomTypes: true,
       organization: {
         select: {
+          ...affiliationSelect,
           type: true,
           trialEndsAt: true, subscriptionPlan: true,
           subscriptionStatus: true,
@@ -707,6 +709,7 @@ export default async function SearchPage({
                         {availabilityLabel !== "Call for availability" ? <Badge tone="availability">{availabilityLabel}</Badge> : null}
                         </div>
                       {populationSummary ? <p className="text-sm text-muted-foreground">{populationSummary}</p> : null}
+                        <OrganizationLink org={profile.organization}/>
                       {locationLabel ? <p className="search-result-location">
                         <MapPin aria-hidden="true" size={15} />{locationLabel}
                         {distance !== null && Number.isFinite(distance) ? <span aria-label={`Approximately ${distance.toFixed(1)} miles from search location`}>· ~{distance.toFixed(1)} mi from search location</span> : null}

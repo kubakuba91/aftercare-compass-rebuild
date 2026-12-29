@@ -1454,8 +1454,21 @@ export async function reviewProfileClaimRequest(formData: FormData) {
   }
 
   await prisma.$transaction(async (tx) => {
+    if (decision === "approved" && claim.profile.orgId !== claim.claimantUser!.orgId) {
+      const source = await tx.organization.findUniqueOrThrow({
+        where: { id: claim.profile.orgId },
+        select: { directory: true, _count: { select: { profiles: true, users: true, invites: true, accessRequests: { where: { status: { in: ["pending", "invited"] } } } } } }
+      });
+      const linked = await tx.aftercareProfile.findUniqueOrThrow({
+        where: { id: claim.profileId },
+        select: { _count: { select: { referrals: true, leads: true, phoneScreeningAppointments: true, managerAssignments: true, inviteAssignments: true, availabilitySmsChecks: true } } }
+      });
+      if (source.directory || (source._count.profiles > 1 && !claim.profile.orgId.startsWith("system-unclaimed-")) || source._count.users || source._count.invites || source._count.accessRequests || Object.values(linked._count).some(Boolean)) {
+        redirect(adminClaimHref("Review organization ownership and linked records before transferring this program."));
+      }
+    }
     await tx.profileClaimRequest.update({
-      where: { id: claim.id },
+      where: { id: claim.id, status: "pending" },
       data: {
         status: decision === "approved" ? "approved" : "rejected",
         reviewerNotes,
@@ -1466,7 +1479,7 @@ export async function reviewProfileClaimRequest(formData: FormData) {
 
     if (decision === "approved") {
       await tx.aftercareProfile.update({
-        where: { id: claim.profileId },
+        where: { id: claim.profileId, orgId: claim.profile.orgId, ownershipStatus: "claim_pending" },
         data: {
           orgId: claim.claimantUser!.orgId!,
           ownershipStatus: "claimed",

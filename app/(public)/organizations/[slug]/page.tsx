@@ -16,11 +16,17 @@ import { organizationPins } from "@/lib/organization-pins";
 import { BackLink } from "@/components/public/back-link";
 import { PublicSearchHeader } from "@/components/public/public-search-header";
 import { Card } from "@/components/ui/card";
+import { SummaryGrid } from "@/components/ui/summary-grid";
+import { populationLabels } from "@/lib/population-labels";
 import { Tag } from "@/components/ui/tag";
 import { getClerkSessionUserId } from "@/lib/current-user";
 import { parseSearchLocation } from "@/lib/search-location";
 import {
   ArrowRight,
+  CreditCard,
+  HandHeart,
+  PillBottle,
+  Users,
   ExternalLink,
   House,
   Search,
@@ -101,11 +107,14 @@ export default async function Directory({ params, searchParams }: Props) {
   );
   const focus = unique(all.flatMap((p) => p.clinicalFocus));
   const insurance = unique(all.flatMap((p) => p.insuranceAccepted));
-  const detailGroups = ([
-    ["Clinical focus", focus],
-    ["Services", options.filter((x) => !levels.includes(x))],
-    ["Insurance", insurance],
-  ] as const).filter(([, items]) => items.length > 0);
+  const detailGroups = [
+    { label: "Level of care", icon: House, items: levels },
+    { label: "Insurance/payment", icon: CreditCard, items: insurance },
+    { label: "Populations served", icon: Users, items: unique(populationLabels(all.flatMap(p => p.populationServedOptions))) },
+    { label: "Specialty populations", icon: Users, items: unique(all.flatMap(p => p.specialtyPopulations)) },
+    { label: "Clinical focus", icon: PillBottle, items: focus },
+    { label: "Support services", icon: HandHeart, items: options.filter(x => !levels.includes(x)) },
+  ].filter(({ items }) => items.length > 0);
   // A graphic may also be a flyer. Only use listing artwork identified as a logo.
   const logo =
     d.logo ||
@@ -187,35 +196,19 @@ export default async function Directory({ params, searchParams }: Props) {
               {unique(all.map((p) => p.type === "sober_living" ? "Sober living" : "Continued care")).map((t) => (
                 <Tag key={t}><House size={15} aria-hidden="true" />{t}</Tag>
               ))}
-              {levels.slice(0, 4).map((t) => (
-                <Tag key={t} className="max-w-full !whitespace-normal">{t}</Tag>
-              ))}
             </div>
-            {detailGroups.length > 0 && (
-              <section className="mt-5 border-t pt-5">
-                <h2 className="text-lg font-semibold">Care and coverage</h2>
-                <p className="mt-1 text-xs text-muted-foreground">Services and insurance vary by location.</p>
-                <div className={`mt-4 grid gap-5 ${detailGroups.length > 2 ? "md:grid-cols-2 xl:grid-cols-3" : "md:grid-cols-2"}`}>
-                  {detailGroups.map(([title, items]) => (
-                    <div key={title} className="min-w-0">
-                      <h3 className="mb-2 text-sm font-semibold">{title}</h3>
-                      <div className="ac-tag-row">
-                        {items.slice(0, 6).map((x) => (
-                          <Tag key={x} variant="secondary" className="max-w-full !whitespace-normal">{x}</Tag>
-                        ))}
-                      </div>
-                      {items.length > 6 && (
-                        <details className="mt-2 text-sm">
-                          <summary className="cursor-pointer font-medium text-primary">Show {items.length - 6} more</summary>
-                          <p className="mt-2 break-words">{items.slice(6).join(" · ")}</p>
-                        </details>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
           </Card>
+          {detailGroups.length > 0 && (
+            <Card className="mt-5">
+              <h2 className="ac-section-heading">At a glance</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Services and insurance vary by location.</p>
+              <SummaryGrid items={detailGroups.map(({ label, icon, items }) => ({
+                label,
+                icon,
+                value: <ul className="ac-summary-list">{items.map(item => <li key={item}>{item}</li>)}</ul>
+              }))} />
+            </Card>
+          )}
           <section id="locations" className="mt-6 scroll-mt-24">
             <section className="mb-6">
               <h2 className="text-xl font-semibold">Find a location</h2>

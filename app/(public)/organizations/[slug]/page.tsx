@@ -5,7 +5,11 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { dashboardAppUrl, publicAppUrl } from "@/lib/app-urls";
-import { canUseLiveAvailability } from "@/lib/feature-gates";
+import {
+  ListingCard,
+  listingSelect,
+  listingViewer,
+} from "@/components/public/listing-card";
 import { isVirtualOnly } from "@/lib/virtual-care";
 import { ConnectedResultsMap } from "@/components/public/connected-results-map";
 import { organizationPins } from "@/lib/organization-pins";
@@ -51,25 +55,7 @@ const load = cache(async (slug: string) => {
           { programName: "asc" },
         ],
         select: {
-          id: true,
-          slug: true,
-          programName: true,
-          type: true,
-          telehealthMode: true,
-          statesServed: true,
-          publicCity: true,
-          publicState: true,
-          publicLatitude: true,
-          publicLongitude: true,
-          ownershipStatus: true,
-          bedsAvailable: true,
-          acceptingNewPatients: true,
-          clinicalFocus: true,
-          recoveryResidenceLevel: true,
-          recoverySupportServices: true,
-          insuranceAccepted: true,
-          levelsOfCare: true,
-          supportServices: true,
+          ...listingSelect,
           images: {
             orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
             take: 1,
@@ -111,11 +97,6 @@ export default async function Directory({ params, searchParams }: Props) {
         .toLowerCase()
         .includes(String(q || "").toLowerCase()),
   );
-  const available = (p: (typeof all)[number]) =>
-    canUseLiveAvailability(o, p) &&
-    Boolean(
-      p.type === "sober_living" ? p.bedsAvailable : p.acceptingNewPatients,
-    );
   const unique = (values: string[]) =>
     [...new Set(values.filter(Boolean))].sort();
   const regions = unique(all.flatMap(states));
@@ -137,6 +118,7 @@ export default async function Directory({ params, searchParams }: Props) {
   const base = "/organizations/" + d.slug;
   const filtered = !!(q || state || service);
   const session = await getClerkSessionUserId();
+  const viewer = await listingViewer(session);
   const groups = new Map<string, typeof rows>();
   for (const p of rows) {
     const key = isVirtualOnly(p)
@@ -392,59 +374,31 @@ export default async function Directory({ params, searchParams }: Props) {
             <div
               className={
                 showMap
-                  ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+                  ? "grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
                   : ""
               }
             >
-              <Card className="min-w-0 lg:col-start-1 lg:row-start-1">
+              <div className="min-w-0 lg:col-start-1 lg:row-start-1">
                 {rows.length === 0 && <p>No locations match these filters.</p>}
                 {[...groups].map(([region, locations]) => (
                   <section key={region} className="mt-6 first:mt-0">
-                    <h3 className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold">
+                    <h3 className="mb-3 text-lg font-semibold">
                       {region} ({locations.length})
                     </h3>
-                    <div className="divide-y">
+                    <div className="grid gap-4">
                       {locations.map((p) => (
-                        <Link
+                        <ListingCard
                           key={p.id}
-                          id={"listing-" + p.slug}
-                          href={"/profiles/" + p.slug}
-                          className="group flex scroll-mt-28 items-center gap-3 px-2 py-4 target:bg-teal-50 hover:bg-slate-50"
-                        >
-                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-white">
-                            {numbers.get(p.slug)}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <h4 className="font-semibold text-primary group-hover:underline">
-                              {p.programName}
-                            </h4>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                              {isVirtualOnly(p)
-                                ? p.statesServed.join(", ")
-                                : [p.publicCity, p.publicState]
-                                    .filter(Boolean)
-                                    .join(", ")}
-                            </p>
-                            <p className="mt-1 text-sm">
-                              {services(p).slice(0, 3).join(" · ")}
-                            </p>
-                            {available(p) && (
-                              <p className="text-sm font-semibold text-teal-800">
-                                Availability reported
-                              </p>
-                            )}
-                          </div>
-                          <ArrowRight
-                            size={18}
-                            className="shrink-0 text-primary"
-                            aria-hidden="true"
-                          />
-                        </Link>
+                          profile={p}
+                          viewer={viewer}
+                          number={numbers.get(p.slug)!}
+                          organizationPage
+                        />
                       ))}
                     </div>
                   </section>
                 ))}
-              </Card>
+              </div>
               {showMap && (
                 <ConnectedResultsMap listings={pins} selected="" organization />
               )}

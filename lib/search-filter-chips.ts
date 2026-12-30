@@ -17,5 +17,8 @@ export function removeSearchFilterHref(
     params.delete("searchLocation"); params.delete("searchKeywords");
     params.set("q", remaining); params.set("parsedQ", remaining);
   }
+  if ((key === "q" || key === "searchLocation") && params.get("marciNotice") === "state") {
+    for (const field of ["confirmCity", "confirmationNotice", "marciNotice", "parsedQ", "parseVersion"]) params.delete(field);
+  }
   return `/search?${params.toString()}`;
 }

@@ -4,6 +4,7 @@ import { createSearchInterpreter, preserveReviewedConstraints } from "../lib/mar
 import { interpretationParams } from "../lib/marci/interpretation-params";
 import { emptySearch, MARCI_PARSER_VERSION } from "../lib/marci/search";
 import { normalizeConnectedSearchQuery } from "../lib/marci/normalize-query";
+import { removeSearchFilterHref } from "../lib/search-filter-chips";
 
 async function main() {
   const filters = { population: ["Women"], mat: ["Methadone"], insurance: ["Medicare"], amenity: [], levelOfCare: [] };
@@ -17,6 +18,8 @@ async function main() {
   assert.equal(city.mode, "marci"); assert.equal(city.criteria.needsClarification, false); assert.equal(city.stateRequired, true);
   const params = interpretationParams(result, "Philadelphia", new URLSearchParams("type=sober_living&cursor=old"));
   assert.equal(params.get("marciNotice"), "state"); assert.equal(params.get("confirmCity"), "Philadelphia");
+  const cleared = new URL(removeSearchFilterHref(Object.fromEntries(params), "q"), "https://example.com").searchParams;
+  assert.equal(cleared.has("confirmCity"), false); assert.equal(cleared.has("marciNotice"), false); assert.equal(cleared.get("mat"), "Methadone");
   assert.equal(await normalizeConnectedSearchQuery(Object.fromEntries(params), async () => { throw new Error("Must not parse-loop"); }), null);
   const confirmed = new URL(confirmedSearchStateHref(Object.fromEntries(params), "Philadelphia", "PA"), "https://example.com").searchParams;
   assert.equal(confirmed.get("q"), "Philadelphia, PA"); assert.equal(confirmed.get("population"), "Women");

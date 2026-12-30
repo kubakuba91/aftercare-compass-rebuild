@@ -2,10 +2,11 @@ import { z } from "zod";
 import { matOptions } from "../sober-living-onboarding";
 import { populationLabels } from "../population-labels";
 
-export const MARCI_PARSER_VERSION = "4";
+import { MARCI_PARSER_VERSION } from "./version";
+export { MARCI_PARSER_VERSION } from "./version";
 const options = z.array(z.string().min(1).max(120)).max(10);
 export const marciSearchSchema = z.object({
-  location: z.string().max(120).describe("Requested US locality and state, or state-only request. Localities include towns, communities, neighborhoods and postal places; incorporation or recognition is not required. Preserve the locality when a state is explicit. Empty if absent; never guess a missing state."), keywords: z.string().max(160).describe("Only a specifically named provider or program to look up. Empty for a general search. Never generate descriptive category, amenity, treatment, or housing keywords."),
+  location: z.string().max(120).describe("Requested US locality and state, state-only, or CITY ONLY when the state is missing. Preserve a city-only request here so the user can confirm its state. Never guess or fill a missing state. Empty only if no location is requested."), keywords: z.string().max(160).describe("Only a specifically named provider or program to look up. Empty for a general search or a bare city name. Never generate descriptive category, amenity, treatment, or housing keywords."),
   type: z.enum(["sober_living", "continued_care"]).nullable().describe("The primary resource sought: recovery housing versus clinical treatment/ongoing clinical care. Infer this from the request. Null only if no resource kind is expressed; the current UI category is merely a default."),
   population: options, mat: options, matAny: z.boolean(), insurance: options,
   insuranceAny: z.boolean(), amenity: options, levelOfCare: options,

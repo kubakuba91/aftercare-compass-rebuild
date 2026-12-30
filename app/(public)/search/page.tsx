@@ -1,3 +1,4 @@
+import { ConfirmSearchState } from "@/components/public/confirm-search-state";
 import { ListingCard, listingSelect, listingViewer } from "@/components/public/listing-card";
 import {groupResults} from "@/lib/public-organizations";
 import {directoryIndex} from "@/lib/directory-index";
@@ -80,6 +81,8 @@ export default async function SearchPage({
     manual?: string;
     marciMode?: string;
     marciNotice?: string;
+    confirmCity?: string;
+    confirmationNotice?: string;
     cursor?: string;
     matAny?: string;
     insuranceAny?: string;
@@ -168,7 +171,7 @@ export default async function SearchPage({
     : [];
   const amenities = valuesFromQuery(query.amenity).filter(value => profileOptions.amenities.includes(value));
   const matAny = query.matAny === "yes";
-  let needsClarification = query.marciNotice === "clarify" || query.marciNotice === "unavailable" || (type !== "continued_care" && Boolean(query.delivery || query.virtualState));
+  let needsClarification = query.marciNotice === "clarify" || query.marciNotice === "unavailable" || query.marciNotice === "state" || (type !== "continued_care" && Boolean(query.delivery || query.virtualState));
   const mat = valuesFromQuery(query.mat).filter((value) => profileOptions.matAccepted.includes(value));
   // A parsed requirement must never disappear because an administrator disabled
   // a filter or a supported option changed after interpretation.
@@ -463,6 +466,7 @@ export default async function SearchPage({
       />
       <main className="bg-[#f4f3ef]">
         <div className="shell py-4 sm:py-8">
+        {query.marciNotice === "state" && query.confirmCity ? <ConfirmSearchState city={query.confirmCity} query={query} /> : <>
         {needsClarification ? <div className="mb-4 rounded-lg border border-primary/10 bg-white p-4 text-sm" role="alert">
           <p className="font-semibold">{query.marciNotice === "unavailable" ? "Search is temporarily unavailable" : "Let’s adjust your search"}</p>
           <p className="mt-1 text-muted-foreground">{query.marciNotice === "unavailable" ? "We couldn’t interpret your search right now. Try again, or enter a city and state and choose your filters." : "We couldn’t use every detail in your search. Try a city and state with a few key needs, or choose your filters."}</p>
@@ -553,6 +557,7 @@ export default async function SearchPage({
           selectedListingId={selectedListingId}
         />}
       </div>
+        </>}
         </div>
       </main>
     </>

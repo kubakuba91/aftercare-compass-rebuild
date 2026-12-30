@@ -3,7 +3,7 @@ import { emptySearch, marciSearchParams, searchMatchReasons } from "../lib/marci
 import { removeSearchFilterHref } from "../lib/search-filter-chips";
 const criteria = { ...emptySearch(), location: "Reading, PA", type: "sober_living" as const, population: ["Women"], mat: ["Methadone"], maxPrice: 200 };
 const params = marciSearchParams(criteria, new URLSearchParams("amenity=Parking&matAny=yes&page=4&selected=old"));
-assert.equal(params.get("q"), "Reading, PA"); assert.equal(params.get("parseVersion"), "4");
+assert.equal(params.get("q"), "Reading, PA"); assert.equal(params.get("parseVersion"), "5");
 assert.deepEqual(params.getAll("population"), ["Women"]); assert.equal(params.get("amenity"), "Parking");
 for (const key of ["page", "selected", "matAny"]) assert.equal(params.has(key), false);
 const named = marciSearchParams({ ...criteria, keywords: "Example Health Center" }, new URLSearchParams());

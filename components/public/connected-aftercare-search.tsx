@@ -1,4 +1,3 @@
-import { ConfirmSearchState } from "./confirm-search-state";
 import { SearchTracker } from "@/components/search-insights/search-tracker";
 import { makeObservation, signObservation, trackingConfigured } from "@/lib/search-tracking/observation";
 import { ConnectedResultsMap } from "./connected-results-map";
@@ -98,13 +97,13 @@ export async function ConnectedAftercareSearch({ query }: { query: SearchQuery }
     />
     <main className="bg-[#f4f3ef]">
       <div className="shell py-8">
-        {queryValue(query, "marciNotice") === "state" && queryValue(query, "confirmCity") ? <ConfirmSearchState city={queryValue(query, "confirmCity")} query={query} /> : error ? <div role="alert"><Card className="border-amber-200 bg-amber-50">
+        {error ? <div role="alert"><Card className="border-amber-200 bg-amber-50">
           <h1 className="text-xl font-semibold">{error.code === "interpretation_unavailable" ? "Search is temporarily unavailable" : error.code === "unsupported" ? "Let’s adjust your search" : error.code === "scope" ? "Search within the connected area" : "Listing connection needs attention"}</h1>
           <p className="mt-2 text-sm leading-6">{connectionErrorMessage(error)}</p>
           {error.code === "interpretation_unavailable" ? <Link className="mt-3 inline-block font-medium underline" href={removeSearchFilterHref({ ...query, manual: "1", q: undefined, parsedQ: undefined, searchLocation: undefined, searchKeywords: undefined, filters: "1" }, "marciNotice")}>Choose filters instead</Link> : null}
           {error.code === "unsupported" ? <Link className="mt-3 inline-block font-medium underline" href={removeSearchFilterHref({ ...query, filters: "1" }, "marciNotice")}>Adjust filters</Link> : null}
         </Card></div> : null}
-        {response && queryValue(query, "marciNotice") !== "state" ? <>
+        {response ? <>
           <div className="mb-4">
             <h1 className="text-2xl font-semibold">{response.data.length} {response.data.length === 1 ? "listing" : "listings"} on this page</h1>
           </div>

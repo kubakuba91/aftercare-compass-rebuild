@@ -32,7 +32,7 @@ async function main() {
     const handler = createSearchInterpreter({ configured: () => true, catalog: async () => catalog, generate: async () => output });
     const parsed = await handler(input);
     assert.ok(parsed.mode !== "unavailable");
-    assert.equal(parsed.criteria.needsClarification || parsed.stateRequired, true);
+    assert.equal(parsed.criteria.needsClarification, true);
   }
   for (const failure of ["model", "catalog", "invalid"] as const) {
     const handler = createSearchInterpreter({ configured: () => true, catalog: async () => { if (failure === "catalog") throw Error(); return catalog; }, generate: async () => { if (failure === "model") throw Error(); return { ...emptySearch(), amenity: ["Invented option"] }; } });

@@ -9,7 +9,7 @@ async function main() {
   assert.equal(params.get("q"), "Philadelphia, PA"); assert.equal(params.get("population"), "Men");
   assert.equal(params.get("filters"), "1"); assert.equal(params.has("cursor"), false);
   assert.equal(await normalizeConnectedSearchQuery(Object.fromEntries(params), interpret), null); assert.equal(calls, 1);
-  const named = { q: "Example Health Center", parsedQ: "Example Health Center", parseVersion: "5" };
+  const named = { q: "Example Health Center", parsedQ: "Example Health Center", parseVersion: "4" };
   assert.equal(await normalizeConnectedSearchQuery(named, interpret), null);
   await normalizeConnectedSearchQuery({ ...named, parseVersion: "2" }, interpret); assert.equal(calls, 2);
   const failure = await normalizeConnectedSearchQuery({ q: "Keep all of my original wording" }, async () => ({ mode: "unavailable" as const }));

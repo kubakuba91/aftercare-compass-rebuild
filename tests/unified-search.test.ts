@@ -7,7 +7,7 @@ import { normalizeConnectedSearchQuery } from "../lib/marci/normalize-query";
 import { emptySearch } from "../lib/marci/search";
 
 async function main() {
-  const criteria = { q: "Philadelphia, PA", type: "sober_living", population: "Men", amenity: "Pet Friendly", marci: "1", parsedQ: "Philadelphia, PA", parseVersion: "5" };
+  const criteria = { q: "Philadelphia, PA", type: "sober_living", population: "Men", amenity: "Pet Friendly", marci: "1", parsedQ: "Philadelphia, PA", parseVersion: "4" };
   const summary = searchSummary(criteria);
   assert.equal(summary, "Philadelphia, PA, sober living, Men, Pet Friendly");
   const removed = new URL(removeSearchFilterHref(criteria, "amenity", "Pet Friendly"), "https://example.com");

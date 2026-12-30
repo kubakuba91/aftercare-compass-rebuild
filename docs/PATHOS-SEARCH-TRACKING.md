@@ -16,7 +16,7 @@ concurrent persistence, restart restoration, rollback, idempotency, access separ
 and retention tests passed against disposable records in this new database.
 The tested records were removed afterward.
 
-The dashboard's canonical route is `/aftercare`, with a separate team access code.
+The dashboard's canonical route is `/aftercare`, with a personal reviewer codes.
 `dashboard.withpathos.com` is attached to the review project; its DreamHost CNAME
 must resolve to `2acbc759a3085ded.vercel-dns-016.com` before that hostname works.
 The review deployment's `/aftercare` route is the fallback while DNS propagates.
@@ -74,7 +74,7 @@ analytics architecture or tamper-proof storage.
 
 ## Dashboard
 
-`/aftercare` (also available at `/review/search-insights`) requires a separate, high-entropy team access code.
+`/aftercare` (also available at `/review/search-insights`) requires an individual, high-entropy reviewer code.
 A successful login creates an HttpOnly, SameSite=Strict, eight-hour signed cookie;
 production cookies are Secure. Access is checked before querying the service.
 The client review share link alone does not grant dashboard access. Both search
@@ -103,7 +103,7 @@ latest 100 journeys. Refresh reloads the report; there is no live subscription.
    automation bypass if required for cross-project requests.
 4. Configure the smart-search review project with PATHOS_SEARCH_URL,
    PATHOS_SEARCH_WRITE_KEY, PATHOS_SEARCH_READ_KEY, PATHOS_SEARCH_SIGNING_KEY and
-   PATHOS_INSIGHTS_ACCESS_CODE. The signing key and access code must also be
+   PATHOS_INSIGHTS_REVIEWERS (a JSON object mapping reviewer IDs to unique random codes of at least 32 characters each). Remove the former shared code and redeploy. The signing key and reviewer codes must be
    different random secrets. If needed, PATHOS_SEARCH_PROTECTION_BYPASS is scoped
    to the isolated service. None of these variables is NEXT_PUBLIC.
 5. Run the actual PathOS/durable-store tests in the newly authorized isolated

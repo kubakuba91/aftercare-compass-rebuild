@@ -21,23 +21,22 @@
     "@heroui/react": "^3.0.4",
     "@heroui/styles": "^3.0.4",
     "@hookform/resolvers": "latest",
-    "@next/third-parties": "^15.5.15",
-    "@prisma/client": "6",
+    "@next/third-parties": "^15.5.31",
+    "@prisma/client": "^6.19.3",
     "@supabase/supabase-js": "latest",
     "ai": "^7.1.13",
     "class-variance-authority": "latest",
     "clsx": "latest",
     "leaflet": "1.9.4",
     "lucide-react": "latest",
-    "next": "15",
+    "next": "^15.5.31",
     "react": "19",
     "react-dom": "19",
-    "react-email": "latest",
     "react-hook-form": "latest",
-    "resend": "latest",
     "stripe": "latest",
     "svix": "^1.99.1",
     "tailwind-merge": "latest",
+    "twilio": "^5.13.1",
     "zipcodes": "^8.0.0",
     "zod": "latest",
     "zustand": "latest"
@@ -50,9 +49,21 @@
     "@types/react-dom": "latest",
     "eslint": "8",
     "eslint-config-next": "15",
-    "prisma": "6",
+    "prisma": "^6.19.3",
     "tailwindcss": "latest",
     "tsx": "latest",
     "typescript": "latest"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23"
+    },
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.3",
+      "effect": "^3.22.1"
+    },
+    "tsx": {
+      "esbuild": "^0.28.1"
+    }
   }
 }

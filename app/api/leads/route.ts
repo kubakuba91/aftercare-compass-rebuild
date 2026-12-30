@@ -1,3 +1,4 @@
+import { submissionLimit } from "@/lib/submission-limit";
 import { NextResponse } from "next/server";
 import { hasHumanTrapValue } from "@/lib/form-utils";
 import { hasDatabaseConfig, missingDatabaseResponse } from "@/lib/database-status";
@@ -6,7 +7,9 @@ import { prisma } from "@/lib/prisma";
 import { publicLeadSchema } from "@/lib/validations/lead";
 
 export async function POST(request: Request) {
-  const body = await request.json();
+  const limited = submissionLimit(request, "leads");
+  if (limited) return limited;
+  const body = await request.json().catch(() => null);
   const parsed = publicLeadSchema.safeParse(body);
 
   if (!parsed.success || hasHumanTrapValue(body)) {

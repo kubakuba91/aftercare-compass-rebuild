@@ -30,3 +30,20 @@ export function validInsightsSession(
     )
   );
 }
+
+export function reviewers(): [string, string][] {
+  try {
+    const config = JSON.parse(process.env.PATHOS_INSIGHTS_REVIEWERS || "{}");
+    if (!config || typeof config !== "object" || Array.isArray(config)) return [];
+    const accounts = Object.entries<string>(config);
+    const codes = new Set<string>();
+    for (const [id, code] of accounts) {
+      if (!/^[\w-]{1,64}$/.test(id) || typeof code !== "string" ||
+          code.trim().length < 32 || codes.has(code)) return [];
+      codes.add(code);
+    }
+    return accounts;
+  } catch {
+    return [];
+  }
+}

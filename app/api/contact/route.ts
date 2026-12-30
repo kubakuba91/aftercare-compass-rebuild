@@ -1,9 +1,12 @@
+import { submissionLimit } from "@/lib/submission-limit";
 import { NextResponse } from "next/server";
 import { emailField, emailShell, escapeHtml, sendTransactionalEmail } from "@/lib/email";
 import { hasHumanTrapValue } from "@/lib/form-utils";
 import { contactInquirySchema } from "@/lib/validations/contact";
 
 export async function POST(request: Request) {
+  const limited = submissionLimit(request, "contact");
+  if (limited) return limited;
   const body = await request.json().catch(() => null);
   const parsed = contactInquirySchema.safeParse(body);
 

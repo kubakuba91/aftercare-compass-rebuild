@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import {
   validInsightsSession,
+  reviewers,
   insightsCookie,
 } from "@/lib/search-tracking/access";
 import { getSearchInsights } from "@/lib/search-tracking/client";
@@ -25,12 +26,8 @@ export default async function SearchInsights({
     );
   const query = await searchParams;
   const days = query.days === "1" ? 1 : 7;
-  if (
-    !validInsightsSession(
-      (await cookies()).get(insightsCookie)?.value,
-      process.env.PATHOS_INSIGHTS_ACCESS_CODE,
-    )
-  )
+  const session = (await cookies()).get(insightsCookie)?.value;
+  if (!reviewers().some(([, code]) => validInsightsSession(session, code)))
     return (
       <main className="min-h-screen bg-[#f4f3ef] px-5 py-20">
         <div className="mx-auto max-w-md rounded-3xl border bg-white p-8 shadow-sm">
@@ -39,7 +36,7 @@ export default async function SearchInsights({
           </p>
           <h1 className="mt-4 text-3xl font-semibold">Search insights</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Use your team access code to review search activity. This dashboard
+            Use your personal access code to review search activity. This dashboard
             is separate from the client’s search link.
           </p>
           <form
@@ -48,7 +45,7 @@ export default async function SearchInsights({
             className="mt-6 grid gap-3"
           >
             <label htmlFor="code" className="text-sm font-medium">
-              Team access code
+              Personal access code
             </label>
             <input
               id="code"

@@ -1,3 +1,4 @@
+import { verifiedSms } from "@/lib/twilio-request";
 import { NextResponse } from "next/server";
 import { parseAvailabilityReply, availabilityReplyExample } from "@/lib/availability-sms";
 import { formatPhoneForDisplay, normalizePhoneNumber } from "@/lib/phone";
@@ -21,7 +22,8 @@ function escapeXml(value: string) {
 }
 
 export async function POST(request: Request) {
-  const formData = await request.formData();
+  const formData = await verifiedSms(request);
+  if (!formData) return new Response(null, { status: 403 });
   const from = normalizePhoneNumber(String(formData.get("From") || ""));
   const body = String(formData.get("Body") || "");
   const parsed = parseAvailabilityReply(body);

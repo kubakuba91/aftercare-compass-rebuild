@@ -12,6 +12,9 @@ async function main() {
   const result = await interpret("Philadelphia women accepting methadone and Medicare");
   assert.equal(result.mode, "marci");
   assert.equal(result.stateRequired, true); assert.equal(result.criteria.needsClarification, false);
+  const bareCity = createSearchInterpreter({ configured: () => true, catalog: async () => ({ sober_living: filters, continued_care: filters }), generate: async () => ({ ...emptySearch(), location: "Philadelphia", needsClarification: true, unappliedRequirements: ["State missing"] }) });
+  const city = await bareCity("Philadelphia");
+  assert.equal(city.mode, "marci"); assert.equal(city.criteria.needsClarification, false); assert.equal(city.stateRequired, true);
   const params = interpretationParams(result, "Philadelphia", new URLSearchParams("type=sober_living&cursor=old"));
   assert.equal(params.get("marciNotice"), "state"); assert.equal(params.get("confirmCity"), "Philadelphia");
   assert.equal(await normalizeConnectedSearchQuery(Object.fromEntries(params), async () => { throw new Error("Must not parse-loop"); }), null);

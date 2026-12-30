@@ -56,7 +56,10 @@ export function createSearchInterpreter(dependencies: InterpreterDependencies) {
       stage = "validation";
       const output = schemaForCatalog(catalog).parse(generated);
       const stateRequired = Boolean(output.location && !parseSearchLocation(output.location));
-      const validated = validateSearchChoices(stateRequired ? { ...output, location: "" } : output, catalog, currentType);
+      // A request consisting only of the city has no other requirement to clarify.
+      const cityOnly = stateRequired && output.location.trim().toLocaleLowerCase() === input.trim().toLocaleLowerCase();
+      const pending = cityOnly ? { ...output, needsClarification: false, unappliedRequirements: [] } : output;
+      const validated = validateSearchChoices(stateRequired ? { ...pending, location: "" } : pending, catalog, currentType);
       return { mode: "marci", criteria: { ...validated, location: output.location }, stateRequired };
     } catch (error) {
       // Operational metadata only: never log search text, outputs or credentials.

@@ -14,7 +14,7 @@ import { searchSummary } from "@/lib/search-summary";
 import { matOptions as knownMatOptions } from "@/lib/sober-living-onboarding";
 import { populationLabels, populationFilterValues } from "@/lib/population-labels";
 import { removeSearchFilterHref } from "@/lib/search-filter-chips";
-import { parseSearchLocation, searchLocationWhere } from "@/lib/search-location";
+import { parseSearchLocation, searchLocationWhere, cityOnlySearchWhere } from "@/lib/search-location";
 import { virtualStates, isVirtualOnly, virtualSearchSelection } from "@/lib/virtual-care";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
@@ -298,9 +298,11 @@ export default async function SearchPage({
 
   const matchedVirtualState = parseSearchLocation(query.virtualState || q)?.state.coverage;
   const appliedLocation = !radiusCenter && !query.virtualState ? searchLocation : null;
+  const cityOnly = !radiusCenter && !query.virtualState && !searchLocation && firstFromQuery(query.searchLocation)?.trim();
+  const hasLocation = Boolean(appliedLocation || cityOnly);
   const filterChips: Array<{ label: string; href: string; filterKey: string; value: string }> = [];
   const addChip = (key: string, label: string, value?: string) => filterChips.push({ label, filterKey: key, value: value ?? firstFromQuery(query[key as keyof typeof query]) ?? "", href: removeSearchFilterHref(query, key, value) });
-  if (appliedLocation) addChip(query.searchLocation ? "searchLocation" : "q", `Location: ${locationText}`);
+  if (hasLocation) addChip(query.searchLocation ? "searchLocation" : "q", `Location: ${locationText}`);
   else if (q && !query.virtualState && !searchKeywords) addChip("q", `Search: ${q}`);
   if (searchKeywords) addChip("searchKeywords", `Program name: ${searchKeywords}`);
   for (const [key, label, values] of [
@@ -328,12 +330,12 @@ export default async function SearchPage({
   // Once a radius has a geographic center, the distance check is the location
   // filter. Keeping the text-location predicate here would exclude valid nearby
   // listings in neighboring cities before their distance can be calculated.
-  const keyword = appliedLocation ? searchKeywords : q;
+  const keyword = hasLocation ? searchKeywords : q;
   const matchingOrganizations = keyword && !localWithoutData
     ? (await directoryIndex()).filter(d => d.displayName.toLowerCase().includes(keyword.toLowerCase())).map(d => d.orgId)
     : [];
   if (q && !radiusCenter && !query.virtualState) {
-    andFilters.push(appliedLocation ? searchLocationWhere(appliedLocation) : {
+    andFilters.push(appliedLocation ? searchLocationWhere(appliedLocation) : cityOnly ? cityOnlySearchWhere(cityOnly) : {
       OR: [
         { orgId: { in: matchingOrganizations } },
         { programName: { contains: q, mode: Prisma.QueryMode.insensitive } },
@@ -345,7 +347,7 @@ export default async function SearchPage({
     });
   }
 
-  if (searchKeywords && appliedLocation) andFilters.push({ OR: [
+  if (searchKeywords && hasLocation) andFilters.push({ OR: [
     { orgId: { in: matchingOrganizations } },
     { programName: { contains: searchKeywords, mode: Prisma.QueryMode.insensitive } },
     { description: { contains: searchKeywords, mode: Prisma.QueryMode.insensitive } }

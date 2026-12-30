@@ -100,3 +100,11 @@ export function removeSearchStateHref(query: Record<string, string | string[] | 
   if (location.city) params.set("q", location.city);
   return `/search?${params.toString()}`;
 }
+
+/** Only call for a locality explicitly identified by the interpreter. */
+export function cityOnlySearchWhere(city: string): Prisma.AftercareProfileWhereInput {
+  return { AND: [
+    { OR: [{ telehealthMode: null }, { telehealthMode: { not: "Virtual only" } }] },
+    { publicCity: { contains: city, mode: Prisma.QueryMode.insensitive } }
+  ] };
+}

@@ -14,7 +14,6 @@ export function removeSearchFilterHref(
   }
   if (key === "searchLocation" || key === "searchKeywords") {
     const remaining = params.get(key === "searchLocation" ? "searchKeywords" : "searchLocation") || "";
-    params.delete("searchLocation"); params.delete("searchKeywords");
     params.set("q", remaining); params.set("parsedQ", remaining);
   }
   return `/search?${params.toString()}`;

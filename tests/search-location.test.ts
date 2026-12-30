@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseSearchLocation, searchLocationWhere, removeSearchStateHref, stateAliases } from "../lib/search-location";
+import { parseSearchLocation, searchLocationWhere, removeSearchStateHref, stateAliases, cityOnlySearchWhere } from "../lib/search-location";
 
 for (const [name, code] of Object.entries(stateAliases)) {
   for (const input of [name, code, code.toLowerCase(), `  ${code}  `]) {
@@ -49,3 +49,8 @@ assert.equal(removed.searchParams.get("type"), "continued_care");
 for (const key of ["page", "selected", "radius"]) assert.ok(!removed.searchParams.has(key));
 assert.ok(!new URL(removeSearchStateHref({ q: "PA" }, parseSearchLocation("PA")!), "https://example.com").searchParams.has("q"));
 console.log("State aliases, location parsing, physical/virtual matching, ordinary text and filter removal passed.");
+
+const allCities = cityOnlySearchWhere("Philadelphia");
+for (const state of ["PA", "MS", "NY"]) assert.ok(matches({ ...base, publicCity: "Philadelphia", publicState: state }, allCities));
+assert.ok(!matches({ ...base, publicCity: "Pittsburgh" }, allCities));
+assert.ok(!matches({ ...base, publicCity: "Philadelphia", telehealthMode: "Virtual only" }, allCities));

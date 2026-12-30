@@ -23,6 +23,16 @@ const env = { AFTERCARE_CAREY_API_KEY: "test-credential-".repeat(3) };
 
 async function main() {
   const params = aftercareRequestParams(query, filters);
+  for (const type of ["sober_living", "continued_care"]) {
+    const city = aftercareRequestParams({ type, q: "Philadelphia", searchLocation: "Philadelphia", population: "Men", matAny: "yes" }, filters);
+    assert.equal(city.get("city"), "Philadelphia");
+    assert.equal(city.has("state"), false);
+    assert.equal(city.has("q"), false);
+    for (const state of ["PA", "MS"]) assert.equal(listingMatchesRequest({ ...listing, type, location: { city: "Philadelphia", state } }, city), true);
+    assert.equal(listingMatchesRequest({ ...listing, type, location: { city: "Reading", state: "PA" } }, city), false);
+    assert.equal(listingMatchesRequest({ ...listing, type, population: ["Women"] }, city), false);
+    assert.equal(listingMatchesRequest({ ...listing, type, matAccepted: [] }, city), false);
+  }
   const named = aftercareRequestParams({ q: "Philadelphia, PA Example Center", searchLocation: "Philadelphia, PA", searchKeywords: "Example Center" }, filters);
   assert.equal(named.get("city"), "Philadelphia");
   assert.equal(named.get("q"), "Example Center");

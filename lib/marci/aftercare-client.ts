@@ -114,6 +114,9 @@ export function aftercareRequestParams(query: SearchQuery, filters: AftercareFil
     params.set("state", location.state.code);
     if (location.city) params.set("city", location.city);
     if (structuredLocation && queryValue(query, "searchKeywords")) params.set("q", queryValue(query, "searchKeywords"));
+  } else if (structuredLocation) {
+    params.set("city", structuredLocation);
+    if (queryValue(query, "searchKeywords")) params.set("q", queryValue(query, "searchKeywords"));
   } else if (q) params.set("q", q);
   for (const key of ["population", "insurance", "mat", "amenity", "levelOfCare"] as const) {
     const selected = key === "population" ? populationLabels(queryValues(query, key)) : queryValues(query, key);

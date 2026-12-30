@@ -25,7 +25,6 @@ async function main() {
   for (const output of [
     { ...emptySearch(), type: "continued_care", amenity: ["Pet Friendly"] },
     { ...emptySearch(), unappliedRequirements: ["An exclusion the available filters cannot express"] },
-    { ...emptySearch(), location: "Springfield" },
     { ...emptySearch(), insuranceAny: true, insurance: ["Medicaid"] },
     { ...emptySearch(), needsClarification: true }
   ]) {
@@ -33,6 +32,22 @@ async function main() {
     const parsed = await handler(input);
     assert.ok(parsed.mode !== "unavailable");
     assert.equal(parsed.criteria.needsClarification, true);
+  }
+  for (const type of ["sober_living", "continued_care"] as const) {
+    for (const city of ["Philadelphia", "Springfield"]) {
+      const criteria = { ...emptySearch(), type, location: city, population: ["Women"], matAny: true };
+      const handler = createSearchInterpreter({ configured: () => true, catalog: async () => catalog, generate: async () => criteria });
+      const parsed = await handler(city, type);
+      assert.ok(parsed.mode !== "unavailable");
+      assert.equal(parsed.criteria.needsClarification, false);
+      const params = interpretationParams(parsed, city, new URLSearchParams());
+      assert.equal(params.get("searchLocation"), city);
+      assert.equal(params.get("population"), "Women");
+      assert.equal(params.get("matAny"), "yes");
+      assert.equal(params.has("marciNotice"), false);
+      assert.equal(preserveReviewedConstraints(criteria, { ...criteria, location: `${city}, PA` }).needsClarification, true);
+      assert.equal(preserveReviewedConstraints(criteria, { ...criteria, location: "" }).needsClarification, true);
+    }
   }
   for (const failure of ["model", "catalog", "invalid"] as const) {
     const handler = createSearchInterpreter({ configured: () => true, catalog: async () => { if (failure === "catalog") throw Error(); return catalog; }, generate: async () => { if (failure === "model") throw Error(); return { ...emptySearch(), amenity: ["Invented option"] }; } });

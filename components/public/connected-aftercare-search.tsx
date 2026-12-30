@@ -46,9 +46,9 @@ export async function ConnectedAftercareSearch({ query }: { query: SearchQuery }
   const maxPriceText = queryValue(query, "maxPrice");
   const maxPrice = /^\d+$/.test(maxPriceText) ? Number(maxPriceText) : undefined;
   const chips: Array<{ filterKey: string; value: string; label: string; options?: string[] }> = [];
-  if (structuredLocation && structuredKeywords) {
+  if (structuredLocation) {
     chips.push({ filterKey: "searchLocation", value: structuredLocation, label: `Location: ${structuredLocation}` });
-    chips.push({ filterKey: "searchKeywords", value: structuredKeywords, label: `Program name: ${structuredKeywords}` });
+    if (structuredKeywords) chips.push({ filterKey: "searchKeywords", value: structuredKeywords, label: `Program name: ${structuredKeywords}` });
   } else if (q) chips.push({ filterKey: "q", value: q, label: `${location ? "Location" : "Search"}: ${q}` });
   chips.push({ filterKey: "type", value: queryValue(query, "type") || "sober_living", label: `Program: ${queryValue(query, "type") === "continued_care" ? "Continued care" : "Sober living"}`, options: ["sober_living", "continued_care"] });
   for (const [key, label, options] of [

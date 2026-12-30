@@ -2,10 +2,10 @@ import { z } from "zod";
 import { matOptions } from "../sober-living-onboarding";
 import { populationLabels } from "../population-labels";
 
-export const MARCI_PARSER_VERSION = "4";
+export const MARCI_PARSER_VERSION = "6";
 const options = z.array(z.string().min(1).max(120)).max(10);
 export const marciSearchSchema = z.object({
-  location: z.string().max(120).describe("Requested US locality and state, or state-only request. Localities include towns, communities, neighborhoods and postal places; incorporation or recognition is not required. Preserve the locality when a state is explicit. Empty if absent; never guess a missing state."), keywords: z.string().max(160).describe("Only a specifically named provider or program to look up. Empty for a general search. Never generate descriptive category, amenity, treatment, or housing keywords."),
+  location: z.string().max(120).describe("Requested US locality with an optional state, or state-only request. City-only searches match across states and do not need clarification. Localities include towns, communities, neighborhoods and postal places; incorporation or recognition is not required. Preserve the locality when a state is explicit. Empty if absent; never guess a missing state."), keywords: z.string().max(160).describe("Only a specifically named provider or program to look up. Empty for a general search. Never generate descriptive category, amenity, treatment, or housing keywords."),
   type: z.enum(["sober_living", "continued_care"]).nullable().describe("The primary resource sought: recovery housing versus clinical treatment/ongoing clinical care. Infer this from the request. Null only if no resource kind is expressed; the current UI category is merely a default."),
   population: options, mat: options, matAny: z.boolean(), insurance: options,
   insuranceAny: z.boolean(), amenity: options, levelOfCare: options,
@@ -24,10 +24,10 @@ export function marciSearchParams(input: MarciSearch, existing: URLSearchParams)
   params.set("q", [input.location, input.keywords].filter(Boolean).join(" "));
   params.set("parsedQ", params.get("q") || "");
   params.set("parseVersion", MARCI_PARSER_VERSION);
-  if (input.location && input.keywords) {
-    params.set("searchLocation", input.location);
-    params.set("searchKeywords", input.keywords);
-  } else { params.delete("searchLocation"); params.delete("searchKeywords"); }
+  if (input.location) params.set("searchLocation", input.location);
+  else params.delete("searchLocation");
+  if (input.keywords) params.set("searchKeywords", input.keywords);
+  else params.delete("searchKeywords");
   if (input.type) params.set("type", input.type);
   for (const key of ["population", "mat", "insurance", "amenity", "levelOfCare"] as const) if (input[key].length) {
     params.delete(key);

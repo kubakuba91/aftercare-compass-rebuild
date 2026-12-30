@@ -3,7 +3,7 @@ import { emptySearch, marciSearchParams, searchMatchReasons } from "../lib/marci
 import { removeSearchFilterHref } from "../lib/search-filter-chips";
 const criteria = { ...emptySearch(), location: "Reading, PA", type: "sober_living" as const, population: ["Women"], mat: ["Methadone"], maxPrice: 200 };
 const params = marciSearchParams(criteria, new URLSearchParams("amenity=Parking&matAny=yes&page=4&selected=old"));
-assert.equal(params.get("q"), "Reading, PA"); assert.equal(params.get("parseVersion"), "4");
+assert.equal(params.get("q"), "Reading, PA"); assert.equal(params.get("parseVersion"), "6");
 assert.deepEqual(params.getAll("population"), ["Women"]); assert.equal(params.get("amenity"), "Parking");
 for (const key of ["page", "selected", "matAny"]) assert.equal(params.has(key), false);
 const named = marciSearchParams({ ...criteria, keywords: "Example Health Center" }, new URLSearchParams());
@@ -13,3 +13,8 @@ assert.equal(withoutLocation.get("q"), "Example Health Center"); assert.equal(wi
 const profile = { type: "sober_living", publicCity: "Reading", publicState: "PA", populationServedOptions: ["Women"], matAccepted: ["Methadone"], pricePerWeek: 180 };
 assert.deepEqual(searchMatchReasons(profile, { location: "Reading, PA", population: ["Women"], mat: ["Methadone"], matAny: false, maxPrice: 200 }), ["Located in Reading, PA", "Serves women", "Reports accepting Methadone", "$180/week — within your budget"]);
 console.log("Structured search serialization and provider-backed match reasons passed.");
+
+const cityNamed = { q: "Philadelphia Example Center", searchLocation: "Philadelphia", searchKeywords: "Example Center" };
+const cityRemaining = new URL(removeSearchFilterHref(cityNamed, "searchKeywords"), "https://example.com").searchParams;
+assert.equal(cityRemaining.get("q"), "Philadelphia");
+assert.equal(cityRemaining.get("searchLocation"), "Philadelphia");

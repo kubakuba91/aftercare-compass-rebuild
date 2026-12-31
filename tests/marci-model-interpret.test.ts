@@ -49,6 +49,14 @@ async function main() {
       assert.equal(preserveReviewedConstraints(criteria, { ...criteria, location: "" }).needsClarification, true);
     }
   }
+  for (const type of ["sober_living", "continued_care"]) {
+    const criteria = { ...emptySearch(), location: "Philadelphia", population: ["Women"], matAny: true };
+    const params = interpretationParams({ mode: "marci", criteria }, "Philadelphia women MAT accepted", new URLSearchParams({ type }));
+    assert.equal(params.get("type"), type);
+    assert.equal(params.get("matAny"), "yes");
+    assert.equal(params.get("population"), "Women");
+    assert.equal(params.get("searchLocation"), "Philadelphia");
+  }
   for (const failure of ["model", "catalog", "invalid"] as const) {
     const handler = createSearchInterpreter({ configured: () => true, catalog: async () => { if (failure === "catalog") throw Error(); return catalog; }, generate: async () => { if (failure === "model") throw Error(); return { ...emptySearch(), amenity: ["Invented option"] }; } });
     assert.equal((await handler(input)).mode, "unavailable");

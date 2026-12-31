@@ -16,6 +16,7 @@
     "sync:resources-playlist": "node scripts/sync-resource-playlist.mjs"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.145",
     "@clerk/nextjs": "latest",
     "@google-analytics/data": "^7.2.1",
     "@heroui/react": "^3.0.4",

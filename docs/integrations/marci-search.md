@@ -8,13 +8,17 @@ Set these in ignored `.env.local` (never commit their values):
 
 ```dotenv
 MARCI_SEARCH_ENABLED=true
-MARCI_SEARCH_MODEL=provider/model
+MARCI_SEARCH_PROVIDER=openai
+MARCI_SEARCH_MODEL=gpt-5.4-nano
+OPENAI_API_KEY=
 MARCI_LISTINGS_SOURCE=aftercare_api
 AFTERCARE_BASE_URL=https://www.aftercarecompass.com/api/integrations/carey
 AFTERCARE_CAREY_API_KEY=
 ```
 
-For AI authentication, use either `AI_GATEWAY_API_KEY` or a fresh `VERCEL_OIDC_TOKEN` from the existing AI-enabled Vercel project. The model must be available in the live AI Gateway catalog; there is no hardcoded model default. Local testing verified `openai/gpt-5.4-nano` for structured extraction. Never print credentials.
+Production and the isolated review preview use the OpenAI Responses API for both passes with response storage disabled. Set `OPENAI_API_KEY` as a sensitive variable in the matching environment and redeploy. The parser accepts the configured model ID with or without an `openai/` prefix. Missing credentials disable model parsing. When interpretation is unavailable, a state or a complete US postal city can still be searched. A city without a state stays unqualified.
+
+For local development, omit `MARCI_SEARCH_PROVIDER` to retain the existing gateway route. For gateway authentication, use either `AI_GATEWAY_API_KEY` or a fresh `VERCEL_OIDC_TOKEN` from the existing AI-enabled Vercel project. The model must be available in the live AI Gateway catalog; there is no hardcoded model default. Local testing verified `openai/gpt-5.4-nano` for structured extraction. Never print credentials.
 
 The currently configured development OIDC credential expires after about 12 hours. To refresh it without overwriting custom local settings, pull Development variables into ignored `.env.development.local` with the existing project explicitly selected:
 

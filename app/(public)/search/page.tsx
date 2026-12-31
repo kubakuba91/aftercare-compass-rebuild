@@ -1,7 +1,8 @@
 import { ListingCard, listingSelect, listingViewer } from "@/components/public/listing-card";
 import {groupResults} from "@/lib/public-organizations";
 import {directoryIndex} from "@/lib/directory-index";
-import {OrganizationResult,LocationMatches} from "@/components/public/organization-result";
+import { LocationRow } from "@/components/public/location-row";
+import {LocationMatches} from "@/components/public/organization-result";
 import { isInsuranceCoverage, insuranceOptionsForSelection } from "@/lib/marci/vocabulary";
 import { normalizeConnectedSearchQuery } from "@/lib/marci/normalize-query";
 import { redirect } from "next/navigation";
@@ -35,7 +36,6 @@ import { profileOptionCategories, profileOptionCategoryKeys, type ProfileOptionC
 import { defaultSearchFilterSetting, searchFilterKeys, getSearchFilterSettings } from "@/lib/search-filter-settings";
 import { prisma } from "@/lib/prisma";
 import { approximatePublicPoint, milesBetween, searchCenterFromQuery } from "@/lib/public-location";
-import { profilePlaceholderImage } from "@/lib/public-profile-placeholder";
 import { continuedCareDurationOptions } from "@/lib/continued-care-onboarding";
 import { averageLengthOptions } from "@/lib/sober-living-onboarding";
 
@@ -404,17 +404,37 @@ export default async function SearchPage({
     ? rankRecommendedProfiles(candidates, appliedLocation || radiusCenter || query.virtualState ? "" : q)
     : candidates;
   const results = groupResults(orderedCandidates);
-  const totalListings = results.length;
+  const totalListings = orderedCandidates.length;
   const pageResults = results.slice(offset, offset + SEARCH_PAGE_SIZE);
   const pageCandidates = pageResults.map(result => result.first);
   const groupsById = new Map(pageResults.map(result => [result.first.id, result]));
-  const detailProfiles = pageCandidates.length ? await prisma.aftercareProfile.findMany({
+  // Paginate by row, but number each matching location once across cards and pins.
+  let nextNumber = results.slice(0, offset).reduce((n, row) => n + row.members.length, 1);
+  const numbers = new Map<string, number>();
+  for (const row of pageResults) {
+    for (const member of row.members) numbers.set(member.id, nextNumber++);
+  }
+  const additionalIds = pageResults.flatMap(row =>
+    row.directory ? row.members.slice(1).map(member => member.id) : []
+  );
+  const [additional, detailProfiles] = await Promise.all([
+    additionalIds.length ? prisma.aftercareProfile.findMany({
+      where: {AND: [where, {id: {in: additionalIds}}]},
+      select: {
+        id: true, pricePerWeek: true, populationServedOptions: true, amenities: true,
+        matAccepted: true, levelsOfCare: true, insuranceAccepted: true,
+        images: { ...listingSelect.images, select: { url: true } }
+      }
+    }) : [],
+     pageCandidates.length ? prisma.aftercareProfile.findMany({
     where: {AND: [where, {id: {in: pageCandidates.map(profile => profile.id)}}]},
     select: profileQuery.select
-  }) : [];
+  }) : []
+  ]);
+  const sliderDetails = new Map(additional.map(item => [item.id, item]));
   const byId = new Map(detailProfiles.map(profile => [profile.id, profile]));
   const profiles = pageCandidates.map(profile => byId.get(profile.id)).filter((profile): profile is NonNullable<typeof profile> => Boolean(profile));
-  const hasMoreListings = offset + pageCandidates.length < totalListings;
+  const hasMoreListings = offset + pageCandidates.length < results.length;
   if (page > 1 && profiles.length === 0) notFound();
 
   return (
@@ -491,19 +511,41 @@ export default async function SearchPage({
             </Card>
           ) : null}
           <LoadMoreListings key={pagesKey} searchKey={pagesKey} page={page}
-            hasMore={hasMoreListings} loadedCount={profiles.length}
+            hasMore={hasMoreListings} loadedCount={numbers.size}
             nextHref={pageHref(page + 1)} previousHref={page > 1 ? pageHref(page - 1) : undefined}
             totalCount={totalListings}>
           {profiles.length ? (
-            profiles.map((profile, index) => {
+            profiles.map((profile) => {
               const group = groupsById.get(profile.id);
-              if (group?.directory) return <OrganizationResult key={profile.id}
-                directory={group.directory} number={offset + index + 1}
-                count={profile.organization._count.profiles} matches={group.members}
-                selected={group.members.some(p=>p.id===selectedListingId)} center={radiusCenter}
-                image={profile.images[0]?.url || profilePlaceholderImage(profile.type)} />;
+              if (group?.directory) {
+                const { directory, members } = group;
+                return <LocationRow key={profile.id} name={directory.displayName} slug={directory.slug}
+                  selected={members.find(member => member.id === selectedListingId)?.slug ?? ""}
+                  items={members.flatMap(member => {
+                    const item = member.id === profile.id ? profile : sliderDetails.get(member.id);
+                    if (!item) return [];
+                    const housing = member.type === ProfileType.sober_living;
+                    const hasMat = item.matAccepted.some(value => (knownMatOptions as readonly string[]).includes(value));
+                    const tags = [...new Set([
+                      ...item.insuranceAccepted.filter(value => insurance.includes(value)),
+                      ...item.amenities.filter(value => amenities.includes(value)),
+                      ...item.levelsOfCare.filter(value => levelsOfCare.includes(value)),
+                      ...item.matAccepted.filter(value => mat.includes(value)),
+                      ...populationLabels(item.populationServedOptions),
+                      ...(hasMat ? [housing ? "MAT accepted" : "MAT offered"] : []),
+                      ...item.levelsOfCare, ...item.insuranceAccepted
+                    ])].slice(0, 2);
+                    return [{
+                      slug: member.slug, name: member.programName, href: "/profiles/" + member.slug,
+                      photo: item.images[0]?.url, type: member.type, number: numbers.get(member.id)!,
+                      price: housing ? item.pricePerWeek : null, tags,
+                      available: Boolean(housing ? canUseLiveAvailability(member.organization, member) && member.bedsAvailable : member.acceptingNewPatients),
+                      city: isVirtualOnly(member) ? "Virtual care" : [member.publicCity, member.publicState].filter(Boolean).join(", ")
+                    }];
+                  })} />;
+              }
               if (group && group.members.length > 1) return <LocationMatches key={profile.id}
-                matches={group.members} number={offset + index + 1} />;
+                matches={group.members} number={numbers.get(profile.id)!} />;
               const matchReasons = searchMatchReasons(profile, { type: query.marci === "1" ? type : undefined, location: appliedLocation && !isVirtualOnly(profile) ? locationText : undefined, population, mat, matAny, maxPrice });
               for (const value of profile.insuranceAccepted.filter(value => insurance.includes(value))) matchReasons.push(`Reports accepting ${value}`);
               const point = radiusCenter && !isVirtualOnly(profile) ? approximatePublicPoint({
@@ -515,7 +557,7 @@ export default async function SearchPage({
               }) : null;
               const distance = radiusCenter && point ? milesBetween(radiusCenter, point) : null;
               return <ListingCard key={profile.id} profile={profile} viewer={viewer}
-                number={offset + index + 1} matchReasons={matchReasons} distance={distance}
+                number={numbers.get(profile.id)!} matchReasons={matchReasons} distance={distance}
                 selected={selectedListingId === profile.id} />;
             })
           ) : (
@@ -529,7 +571,7 @@ export default async function SearchPage({
           </LoadMoreListings>
         </div>
         {virtualSearch || localWithoutData ? null : <PaginatedLocationMap key={pagesKey} searchKey={pagesKey} page={page}
-          listings={pageResults.flatMap((result,index) => result.members.filter(profile => !isVirtualOnly(profile)).map(profile => {
+          listings={pageResults.flatMap((result) => result.members.filter(profile => !isVirtualOnly(profile)).map(profile => {
             const point = approximatePublicPoint({
               id:profile.id, publicCity:profile.publicCity, publicState:profile.publicState,
               latitude:profile.latitude ? Number(profile.latitude):null, longitude:profile.longitude ? Number(profile.longitude):null,
@@ -538,7 +580,7 @@ export default async function SearchPage({
             return {
             id: profile.id,
             slug: profile.slug,
-            resultNumber: offset + index + 1,
+            resultNumber: numbers.get(profile.id)!,
             programName: profile.programName,
             type: profile.type,
             publicCity: profile.publicCity,

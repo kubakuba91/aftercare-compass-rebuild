@@ -6,7 +6,7 @@ export const MARCI_PARSER_VERSION = "6";
 const options = z.array(z.string().min(1).max(120)).max(10);
 export const marciSearchSchema = z.object({
   location: z.string().max(120).describe("Requested US locality with an optional state, or state-only request. City-only searches match across states and do not need clarification. Localities include towns, communities, neighborhoods and postal places; incorporation or recognition is not required. Preserve the locality when a state is explicit. Empty if absent; never guess a missing state."), keywords: z.string().max(160).describe("Only a specifically named provider or program to look up. Empty for a general search. Never generate descriptive category, amenity, treatment, or housing keywords."),
-  type: z.enum(["sober_living", "continued_care"]).nullable().describe("The primary resource sought: recovery housing versus clinical treatment/ongoing clinical care. Infer this from the request. Null only if no resource kind is expressed; the current UI category is merely a default."),
+  type: z.enum(["sober_living", "continued_care"]).nullable().describe("The primary resource sought: recovery housing versus clinical treatment/ongoing clinical care. Infer this from the request. Use null to retain the selected tab when only filters are expressed. Medication acceptance is a filter, not a resource type."),
   population: options, mat: options, matAny: z.boolean(), insurance: options,
   insuranceAny: z.boolean(), amenity: options, levelOfCare: options,
   available: z.boolean().describe("Default false. True only if the user explicitly requires current openings, open beds, or accepting new patients. Looking for a program does not imply this constraint."), maxPrice: z.number().int().min(0).max(100000).nullable(),
